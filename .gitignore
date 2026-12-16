@@ -1,0 +1,13 @@
+# Godot generated files
+.godot/
+.import/
+.export/
+
+# Build outputs
+build/
+*.apk
+*.aab
+
+# Android signing material
+*.keystore
+*.jks
