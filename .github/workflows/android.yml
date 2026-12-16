@@ -17,12 +17,11 @@ jobs:
   build-android:
     name: Export Android APK
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Install Godot 4 and export templates
+      - name: Install Godot 4.3 and export templates
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.3.0
@@ -35,7 +34,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # v4 no longer requests the removed Android SDK "tools" package.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
@@ -65,6 +63,10 @@ jobs:
         run: godot --headless --editor --path . --quit
 
       - name: Export debug APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.home }}/.android/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           mkdir -p build
           godot --headless --path . \
