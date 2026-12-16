@@ -16,6 +16,7 @@ jobs:
   build-android:
     name: Export Android APK
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -38,11 +39,9 @@ jobs:
         with:
           packages: ''
 
-      - name: Install Android SDK packages required by Godot 4.3
+      - name: Install Android SDK packages
         shell: bash
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "JAVA_HOME=$JAVA_HOME"
           sdkmanager --sdk_root="$ANDROID_HOME" --install \
             "platform-tools" \
             "platforms;android-34" \
@@ -51,21 +50,30 @@ jobs:
             "cmake;3.10.2.4988404" \
             "ndk;23.2.8568313"
 
-      - name: Verify Android and Java SDK paths
+      - name: Configure Godot editor Android paths
         shell: bash
         run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+          echo "Godot editor settings:"
+          cat "$HOME/.config/godot/editor_settings-4.tres"
           test -x "$JAVA_HOME/bin/java"
           test -x "$ANDROID_HOME/platform-tools/adb"
           test -d "$ANDROID_HOME/ndk/23.2.8568313"
           test -d "$ANDROID_HOME/cmake/3.10.2.4988404"
-          java -version
-          "$ANDROID_HOME/platform-tools/adb" version
 
       - name: Create temporary debug signing key
+        shell: bash
         run: |
-          mkdir -p "$HOME/.android"
+          mkdir -p build
           keytool -genkeypair -v \
-            -keystore "$HOME/.android/debug.keystore" \
+            -keystore "$GITHUB_WORKSPACE/build/debug.keystore" \
             -storepass android \
             -alias androiddebugkey \
             -keypass android \
@@ -73,20 +81,19 @@ jobs:
             -keyalg RSA \
             -keysize 2048 \
             -validity 10000
+          test -f "$GITHUB_WORKSPACE/build/debug.keystore"
 
       - name: Import Godot project
-        env:
-          JAVA_HOME: ${{ env.JAVA_HOME }}
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
         run: godot --headless --editor --path . --quit --verbose
 
       - name: Export debug APK
         env:
-          JAVA_HOME: ${{ env.JAVA_HOME }}
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.home }}/.android/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/build/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        shell: bash
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/PixelQuest-debug.apk --verbose
+          godot --headless --path . \
+            --export-debug "Android" build/PixelQuest-debug.apk --verbose
+          test -s build/PixelQuest-debug.apk
