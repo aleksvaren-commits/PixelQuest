@@ -2,8 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +15,11 @@ concurrency:
 jobs:
   build-android:
     name: Export Android APK
+<<<<<<< HEAD
     runs-on: ubuntu-22.04
+=======
+    runs-on: ubuntu-latest
+>>>>>>> 33836ccd89428076a67e30884e242213ed6ff093
 
     steps:
       - name: Checkout source
@@ -50,11 +53,36 @@ jobs:
             "cmdline-tools;latest" \
             "cmake;3.10.2.4988404" \
             "ndk;23.2.8568313"
+<<<<<<< HEAD
+=======
+
+      - name: Configure Godot editor Android paths
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+          echo "Godot editor settings:"
+          cat "$HOME/.config/godot/editor_settings-4.tres"
+          test -x "$JAVA_HOME/bin/java"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -d "$ANDROID_HOME/ndk/23.2.8568313"
+          test -d "$ANDROID_HOME/cmake/3.10.2.4988404"
+>>>>>>> 33836ccd89428076a67e30884e242213ed6ff093
 
       - name: Create temporary debug signing key
         shell: bash
         run: |
+<<<<<<< HEAD
           mkdir -p "$GITHUB_WORKSPACE/build"
+=======
+          mkdir -p build
+>>>>>>> 33836ccd89428076a67e30884e242213ed6ff093
           keytool -genkeypair -v \
             -keystore "$GITHUB_WORKSPACE/build/debug.keystore" \
             -storepass android \
@@ -65,6 +93,7 @@ jobs:
             -keysize 2048 \
             -validity 10000
           test -f "$GITHUB_WORKSPACE/build/debug.keystore"
+<<<<<<< HEAD
 
       - name: Configure Godot Android export environment
         shell: bash
@@ -81,9 +110,11 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME"
           echo "Godot settings file:"
           cat "$HOME/.config/godot/editor_settings-4.tres"
+=======
+>>>>>>> 33836ccd89428076a67e30884e242213ed6ff093
 
       - name: Import Godot project
-        run: godot --headless --editor --path . --quit
+        run: godot --headless --editor --path . --quit --verbose
 
       - name: Export debug APK
         env:
@@ -93,6 +124,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p build
+<<<<<<< HEAD
           godot --headless --path . --export-debug "Android" build/PixelQuest-debug.apk
           test -s build/PixelQuest-debug.apk
           ls -lh build/PixelQuest-debug.apk
@@ -104,3 +136,8 @@ jobs:
           path: build/PixelQuest-debug.apk
           if-no-files-found: error
           retention-days: 14
+=======
+          godot --headless --path . \
+            --export-debug "Android" build/PixelQuest-debug.apk --verbose
+          test -s build/PixelQuest-debug.apk
+>>>>>>> 33836ccd89428076a67e30884e242213ed6ff093
