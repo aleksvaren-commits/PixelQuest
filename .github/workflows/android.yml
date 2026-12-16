@@ -2,7 +2,8 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -16,6 +17,7 @@ jobs:
   build-android:
     name: Export Android APK
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -33,24 +35,31 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # v4 no longer requests the removed Android SDK "tools" package.
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-          yes | sdkmanager --licenses
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0"
 
       - name: Create temporary debug signing key
         run: |
           mkdir -p "$HOME/.android"
-          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" \
-            -storepass android -alias androiddebugkey -keypass android \
-            -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA \
-            -keysize 2048 -validity 10000
-
-      - name: Point export preset to temporary debug key
-        run: sed -i "s|__DEBUG_KEYSTORE__|$HOME/.android/debug.keystore|g" export_presets.cfg
+          keytool -genkeypair -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000
 
       - name: Import Godot project
         run: godot --headless --editor --path . --quit
@@ -58,7 +67,8 @@ jobs:
       - name: Export debug APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/PixelQuest-debug.apk
+          godot --headless --path . \
+            --export-debug "Android" build/PixelQuest-debug.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
