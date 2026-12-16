@@ -1,39 +1,43 @@
 extends CharacterBody2D
 
-signal player_touched
+signal touched_player
 
 const GRAVITY := 1400.0
+const WALK_SPEED := 70.0
 var direction := -1.0
-var distance := 0.0
-var start_x := 0.0
+var origin_x := 0.0
 
 func _ready() -> void:
-    start_x = global_position.x
-    var shape := RectangleShape2D.new()
-    shape.size = Vector2(30, 26)
-    var collision := CollisionShape2D.new()
-    collision.shape = shape
-    add_child(collision)
+    origin_x = global_position.x
     collision_layer = 2
     collision_mask = 1
 
+    var collision := CollisionShape2D.new()
+    var shape := RectangleShape2D.new()
+    shape.size = Vector2(28, 24)
+    collision.shape = shape
+    add_child(collision)
+
 func _physics_process(delta: float) -> void:
     velocity.y += GRAVITY * delta
-    velocity.x = direction * 75.0
+    velocity.x = direction * WALK_SPEED
     move_and_slide()
-    if abs(global_position.x - start_x) > 85.0 or is_on_wall():
+
+    if absf(global_position.x - origin_x) > 85.0 or is_on_wall():
         direction *= -1.0
-    for i in range(get_slide_collision_count()):
-        var collider := get_slide_collision(i).get_collider()
-        if collider and collider.has_method("respawn"):
-            player_touched.emit()
+
+    for index in range(get_slide_collision_count()):
+        var collider := get_slide_collision(index).get_collider()
+        if collider is Node2D and collider.is_in_group("player"):
+            touched_player.emit()
+
     queue_redraw()
 
 func _draw() -> void:
-    draw_rect(Rect2(-14, -11, 28, 22), Color("#8b4b55"))
-    draw_rect(Rect2(-9, -7, 6, 6), Color("#fff1d2"))
-    draw_rect(Rect2(4, -7, 6, 6), Color("#fff1d2"))
-    draw_rect(Rect2(-7, -5, 3, 3), Color("#2b2638"))
-    draw_rect(Rect2(6, -5, 3, 3), Color("#2b2638"))
-    draw_rect(Rect2(-10, 10, 8, 5), Color("#4b2d42"))
-    draw_rect(Rect2(3, 10, 8, 5), Color("#4b2d42"))
+    draw_rect(Rect2(-14, -10, 28, 20), Color("#8b4b55"))
+    draw_rect(Rect2(-9, -6, 6, 6), Color("#fff1d2"))
+    draw_rect(Rect2(4, -6, 6, 6), Color("#fff1d2"))
+    draw_rect(Rect2(-7, -4, 3, 3), Color("#292638"))
+    draw_rect(Rect2(6, -4, 3, 3), Color("#292638"))
+    draw_rect(Rect2(-10, 9, 8, 5), Color("#4b2d42"))
+    draw_rect(Rect2(3, 9, 8, 5), Color("#4b2d42"))

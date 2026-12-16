@@ -3,11 +3,14 @@
 .import/
 .export/
 
-# Build outputs
+# Build outputs and local signing keys
 build/
 *.apk
 *.aab
-
-# Android signing material
 *.keystore
 *.jks
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
