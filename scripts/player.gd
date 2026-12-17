@@ -3,12 +3,16 @@ extends CharacterBody2D
 signal fell_out
 signal health_changed(value: int)
 signal attack_started
+signal weapon_changed(weapon: String, ammo: int)
 
 const MOVE_SPEED := 260.0
 const JUMP_SPEED := -590.0
 const GRAVITY := 1450.0
 const MAX_HEALTH := 10
 const ATTACK_COOLDOWN := 0.42
+const PROJECTILE_SCRIPT = preload("res://scripts/projectile.gd")
+const EXPLOSIVE_SCRIPT = preload("res://scripts/explosive.gd")
+const WEAPONS := ["sword", "bow", "bomb", "dynamite"]
 
 var spawn_position := Vector2.ZERO
 var invulnerability_time := 0.0
@@ -18,6 +22,11 @@ var health := MAX_HEALTH
 var attack_cooldown := 0.0
 var attack_flash := 0.0
 var attack_area: Area2D
+var selected_weapon := 0
+var arrows := 18
+var bombs := 5
+var dynamites := 2
+var ranged_cooldown := 0.0
 
 func _ready() -> void:
     collision_layer = 1
@@ -52,7 +61,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
     animation_clock += delta
     invulnerability_time = maxf(0.0, invulnerability_time - delta)
-    attack_cooldown = maxf(0.0, attack_cooldown - delta)
+    attack_cooldown = maxf(0.0, attack_cooldown - delta)\n    ranged_cooldown = maxf(0.0, ranged_cooldown - delta)
     attack_flash = maxf(0.0, attack_flash - delta)
 
     if not is_on_floor():
@@ -70,8 +79,10 @@ func _physics_process(delta: float) -> void:
     if Input.is_action_just_pressed("jump") and is_on_floor():
         velocity.y = JUMP_SPEED
 
+    if Input.is_action_just_pressed("switch_weapon"):
+        cycle_weapon()
     if Input.is_action_just_pressed("attack"):
-        attack()
+        use_weapon()
 
     attack_area.position.x = 27.0 * facing
     move_and_slide()
@@ -79,6 +90,52 @@ func _physics_process(delta: float) -> void:
 
     if global_position.y > 850.0:
         fell_out.emit()
+
+func cycle_weapon() -> void:
+    selected_weapon = (selected_weapon + 1) % WEAPONS.size()
+    weapon_changed.emit(WEAPONS[selected_weapon], get_ammo())
+
+func get_ammo() -> int:
+    match WEAPONS[selected_weapon]:
+        "bow": return arrows
+        "bomb": return bombs
+        "dynamite": return dynamites
+        _: return -1
+
+func use_weapon() -> void:
+    match WEAPONS[selected_weapon]:
+        "sword":
+            attack()
+        "bow":
+            if arrows > 0 and ranged_cooldown <= 0.0:
+                arrows -= 1
+                ranged_cooldown = 0.38
+                var shot := Area2D.new()
+                shot.set_script(PROJECTILE_SCRIPT)
+                shot.direction = facing
+                shot.global_position = global_position + Vector2(18.0 * facing, -7)
+                get_parent().add_child(shot)
+                weapon_changed.emit("bow", arrows)
+        "bomb", "dynamite":
+            var is_dynamite := WEAPONS[selected_weapon] == "dynamite"
+            if (bombs if not is_dynamite else dynamites) <= 0 or ranged_cooldown > 0.0:
+                return
+            if is_dynamite:
+                dynamites -= 1
+            else:
+                bombs -= 1
+            ranged_cooldown = 0.55
+            var item := Area2D.new()
+            item.set_script(EXPLOSIVE_SCRIPT)
+            item.direction = facing
+            item.dynamite = is_dynamite
+            if is_dynamite:
+                item.fuse = 2.0
+                item.blast_radius = 145.0
+                item.damage = 7
+            item.global_position = global_position + Vector2(15.0 * facing, -8)
+            get_parent().add_child(item)
+            weapon_changed.emit(WEAPONS[selected_weapon], get_ammo())
 
 func attack() -> void:
     if attack_cooldown > 0.0:
@@ -134,6 +191,11 @@ func _draw() -> void:
     draw_rect(Rect2(1, 18, 12, 5), Color("#292638"))
     draw_rect(Rect2(-15, 0, 5, 11), Color("#f3c27b"))
     draw_rect(Rect2(10, 0, 5, 11), Color("#f3c27b"))
+    if WEAPONS[selected_weapon] == "bow":
+        draw_line(Vector2(12 * facing, -12), Vector2(22 * facing, 4), Color("#9b7651"), 3)
+        draw_line(Vector2(12 * facing, -12), Vector2(22 * facing, -26), Color("#d9e8ef"), 1)
+    elif WEAPONS[selected_weapon] in ["bomb", "dynamite"]:
+        draw_circle(Vector2(17 * facing, -9), 6, Color("#39434c") if WEAPONS[selected_weapon] == "bomb" else Color("#b83d35"))
     if attack_flash > 0.0:
         var sx := 12.0 * facing
         draw_rect(Rect2(sx, -7, 27.0 * facing, 5), Color("#d9e8ef"))
