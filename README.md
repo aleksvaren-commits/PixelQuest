@@ -1,46 +1,19 @@
-# Pixel Quest
+# Блочное приключение (Pixel Quest)
 
-Clean starter project for a 2D pixel-art platformer built with Godot 4.3.
+2D-платформер на Godot 4.3 с оригинальной блочной эстетикой, вдохновлённой кубическими песочницами. Проект не использует логотип, текстуры, персонажей или другие материалы Minecraft.
 
-## Project contents
+## Что изменено
+- Русский интерфейс и русские названия трёх миров.
+- Стартовый экран с кнопкой «Играть».
+- Постоянные сенсорные кнопки движения и прыжка.
+- Увеличенные кнопки с полупрозрачным блочным оформлением.
+- Адаптивное масштабирование интерфейса и игрового окна.
+- Сохранено управление клавиатурой и геймпадом.
 
-- `project.godot` — Godot project configuration.
-- `export_presets.cfg` — Android ARM64 debug export preset.
-- `scenes/main.tscn` — main game scene.
-- `scripts/game.gd` — worlds, platforms, coins, enemies, HUD and touch controls.
-- `scripts/player.gd` — player physics, jumping and camera.
-- `scripts/coin.gd` — collectible coins.
-- `scripts/enemy.gd` — simple patrolling enemies.
-- `.github/workflows/android.yml` — automatic Android APK build on every push to `main`.
+## Управление
+- Клавиатура: A/D или стрелки; Space/стрелка вверх — прыжок; Esc — пауза.
+- Геймпад: крестовина влево/вправо; кнопка 0 — прыжок.
+- Сенсорный экран: кнопки слева и справа внизу экрана.
 
-## Controls
-
-- Keyboard: A / D or arrow keys to move; Space / Up to jump; Esc to pause.
-- Gamepad: D-pad left/right; button 0 to jump.
-- Touch: on-screen left, right and jump buttons.
-- Android remote: the remote must send standard arrow/Enter/Space key events or be mapped in the Godot Input Map.
-
-## Build locally
-
-1. Install Godot 4.3.
-2. Install matching Godot export templates.
-3. Open this folder in Godot.
-4. Run the project with F6 or F5.
-
-## GitHub Actions Android build
-
-The workflow runs automatically on each push to `main`.
-
-1. Create an empty GitHub repository named `PixelQuest`.
-2. Upload the **contents** of this folder to the repository root (do not upload the enclosing `PixelQuest_Clean` folder as a nested directory).
-3. Confirm that `project.godot`, `export_presets.cfg`, `scenes/`, `scripts/` and `.github/` are at the repository root.
-4. Set the default branch to `main`.
-5. Open the Actions tab and enable workflows if GitHub prompts you.
-6. Push a commit. The workflow should start automatically.
-7. When the workflow succeeds, open the run and download the APK from Artifacts.
-
-The workflow creates a temporary debug keystore on the GitHub runner. It is not a release signing key and is not stored in the repository.
-
-## Important
-
-This archive is a clean source project and CI configuration. The GitHub Actions workflow has not been run against the user's repository in this conversation. The first run is the validation step; if it fails, share the complete log from the failed step.
+## Сборка Android
+Проект использует Godot 4.3 и существующий workflow GitHub Actions. После загрузки изменений в `main` сборка APK запускается автоматически.

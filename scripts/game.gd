@@ -16,10 +16,12 @@ var score := 0
 var lives := 3
 var world_index := 0
 var is_paused := false
+var started := false
+var title_screen: Control
 
 var worlds := [
     {
-        "title": "GREENWOOD TRAIL",
+        "title": "ЗЕЛЁНАЯ ТРОПА",
         "platforms": [
             [0, 500, 780, 80], [250, 405, 170, 24], [500, 330, 170, 24],
             [740, 420, 190, 24], [1030, 350, 180, 24], [1320, 430, 210, 24],
@@ -31,7 +33,7 @@ var worlds := [
         "enemies": [[620,468], [1450,398], [2050,388]]
     },
     {
-        "title": "SUNSET RUINS",
+        "title": "РУИНЫ НА ЗАКАТЕ",
         "platforms": [
             [0,500,600,80], [180,395,160,24], [430,320,170,24], [700,405,180,24],
             [980,300,170,24], [1260,390,180,24], [1540,315,180,24],
@@ -42,7 +44,7 @@ var worlds := [
         "enemies": [[500,288], [1350,358], [2200,298]]
     },
     {
-        "title": "CRYSTAL CAVERN",
+        "title": "КРИСТАЛЬНАЯ ПЕЩЕРА",
         "platforms": [
             [0,500,650,80], [220,390,170,24], [500,300,170,24], [780,390,170,24],
             [1060,300,170,24], [1340,390,170,24], [1620,300,170,24],
@@ -57,8 +59,11 @@ var worlds := [
 func _ready() -> void:
     _create_hud()
     _load_world(0)
+    _show_title_screen()
 
 func _process(_delta: float) -> void:
+    if not started:
+        return
     if Input.is_action_just_pressed("pause_game"):
         _toggle_pause()
 
@@ -82,14 +87,14 @@ func _create_hud() -> void:
     row.add_theme_constant_override("separation", 22)
     panel.add_child(row)
 
-    score_label = _make_label("COINS 0")
-    lives_label = _make_label("LIVES 3")
-    world_label = _make_label("WORLD 1/3")
+    score_label = _make_label("МОНЕТЫ: 0")
+    lives_label = _make_label("ЖИЗНИ: 3")
+    world_label = _make_label("МИР: 1/3")
     row.add_child(score_label)
     row.add_child(lives_label)
     row.add_child(world_label)
 
-    message_label = _make_label("PIXEL QUEST")
+    message_label = _make_label("БЛОЧНОЕ ПРИКЛЮЧЕНИЕ")
     message_label.add_theme_font_size_override("font_size", 22)
     message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     message_label.anchor_left = 0.25
@@ -98,6 +103,63 @@ func _create_hud() -> void:
     hud.add_child(message_label)
 
     _create_touch_controls()
+
+func _show_title_screen() -> void:
+    title_screen = Control.new()
+    title_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    title_screen.process_mode = Node.PROCESS_MODE_ALWAYS
+    title_screen.z_index = 20
+    hud.add_child(title_screen)
+
+    var shade := ColorRect.new()
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    shade.color = Color(0.035, 0.065, 0.075, 0.94)
+    title_screen.add_child(shade)
+
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    title_screen.add_child(center)
+
+    var column := VBoxContainer.new()
+    column.custom_minimum_size = Vector2(440, 0)
+    column.add_theme_constant_override("separation", 18)
+    center.add_child(column)
+
+    var title := Label.new()
+    title.text = "БЛОЧНОЕ\nПРИКЛЮЧЕНИЕ"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 42)
+    title.add_theme_color_override("font_color", Color("#e8f1c8"))
+    column.add_child(title)
+
+    var subtitle := Label.new()
+    subtitle.text = "ПЛАТФОРМЕР В МИРЕ КУБОВ"
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    subtitle.add_theme_font_size_override("font_size", 17)
+    subtitle.add_theme_color_override("font_color", Color("#a9c77a"))
+    column.add_child(subtitle)
+
+    var start_button := Button.new()
+    start_button.text = "ИГРАТЬ"
+    start_button.custom_minimum_size = Vector2(240, 64)
+    start_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    start_button.add_theme_font_size_override("font_size", 24)
+    start_button.pressed.connect(_start_game)
+    column.add_child(start_button)
+
+    var help := Label.new()
+    help.text = "СОБИРАЙТЕ МОНЕТЫ • ИЗБЕГАЙТЕ ВРАГОВ"
+    help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    help.add_theme_font_size_override("font_size", 13)
+    help.add_theme_color_override("font_color", Color("#d3d9c2"))
+    column.add_child(help)
+
+func _start_game() -> void:
+    started = true
+    if is_instance_valid(title_screen):
+        title_screen.queue_free()
+    if is_instance_valid(player):
+        player.set_physics_process(true)
 
 func _make_label(value: String) -> Label:
     var label := Label.new()
@@ -111,9 +173,9 @@ func _create_touch_controls() -> void:
     touch_layer.layer = 2
     hud.add_child(touch_layer)
 
-    _add_touch_button("◀", Vector2(24, -98), Vector2(76, 70), "move_left", false)
-    _add_touch_button("▶", Vector2(108, -98), Vector2(76, 70), "move_right", false)
-    _add_touch_button("JUMP", Vector2(-118, -98), Vector2(100, 76), "jump", true)
+    _add_touch_button("◀", Vector2(24, -112), Vector2(82, 82), "move_left", false)
+    _add_touch_button("▶", Vector2(116, -112), Vector2(82, 82), "move_right", false)
+    _add_touch_button("ПРЫЖОК", Vector2(-142, -116), Vector2(124, 92), "jump", true)
 
 func _add_touch_button(caption: String, offset: Vector2, button_size: Vector2,
         action_name: String, right_side: bool) -> void:
@@ -121,7 +183,17 @@ func _add_touch_button(caption: String, offset: Vector2, button_size: Vector2,
     button.text = caption
     button.size = button_size
     button.position = offset
-    button.add_theme_font_size_override("font_size", 21)
+    button.add_theme_font_size_override("font_size", 18)
+    button.focus_mode = Control.FOCUS_NONE
+    var button_style := StyleBoxFlat.new()
+    button_style.bg_color = Color(0.12, 0.18, 0.20, 0.78)
+    button_style.border_color = Color("#a9c77a")
+    button_style.set_border_width_all(3)
+    button_style.set_corner_radius_all(4)
+    button.add_theme_stylebox_override("normal", button_style)
+    var pressed_style := button_style.duplicate()
+    pressed_style.bg_color = Color(0.35, 0.52, 0.25, 0.95)
+    button.add_theme_stylebox_override("pressed", pressed_style)
     button.modulate = Color(1, 1, 1, 0.86)
     if right_side:
         button.anchor_left = 1.0
@@ -167,11 +239,13 @@ func _load_world(index: int) -> void:
     player.position = Vector2(90, 445)
     add_child(player)
     player.set_spawn(Vector2(90, 445))
+    if not started:
+        player.set_physics_process(false)
     player.fell_out.connect(_on_player_fell)
 
-    score_label.text = "COINS %d" % score
-    lives_label.text = "LIVES %d" % lives
-    world_label.text = "WORLD %d/3" % (world_index + 1)
+    score_label.text = "МОНЕТЫ: %d" % score
+    lives_label.text = "ЖИЗНИ: %d" % lives
+    world_label.text = "МИР: %d/3" % (world_index + 1)
     message_label.text = world["title"]
 
 func _draw_background() -> void:
@@ -185,9 +259,12 @@ func _draw_background() -> void:
             background.draw_colored_polygon(
                 PackedVector2Array([Vector2(x, 500), Vector2(x + 95, peak), Vector2(x + 210, 500)]),
                 Color("#5b927d"))
-            background.draw_rect(Rect2(x + 34, 425, 34, 75), Color("#355e50"))
-            background.draw_circle(Vector2(x + 50, 390), 66, Color("#39785c"))
-            background.draw_circle(Vector2(x + 5, 420), 42, Color("#468966"))
+            background.draw_rect(Rect2(x + 34, 425, 34, 75), Color("#75503a"))
+            background.draw_rect(Rect2(x + 2, 345, 98, 78), Color("#39785c"))
+            background.draw_rect(Rect2(x - 18, 375, 52, 48), Color("#468966"))
+            background.draw_rect(Rect2(x + 56, 365, 58, 58), Color("#4f9863"))
+            background.draw_rect(Rect2(x + 20, 350, 18, 18), Color("#65aa6b"))
+            background.draw_rect(Rect2(x + 72, 388, 18, 18), Color("#65aa6b"))
     )
     add_child(background)
 
@@ -222,6 +299,17 @@ func _create_platform(position_value: Vector2, size_value: Vector2) -> void:
     ])
     grass.color = Color("#58a65a")
     body.add_child(grass)
+    var block_width := 28.0
+    var block_count := int(size_value.x / block_width)
+    for i in range(block_count):
+        var seam := Line2D.new()
+        seam.points = PackedVector2Array([
+            Vector2(-size_value.x / 2 + i * block_width, -size_value.y / 2 + 9),
+            Vector2(-size_value.x / 2 + i * block_width, size_value.y / 2)
+        ])
+        seam.width = 1.0
+        seam.default_color = Color("#69432f", 0.55)
+        body.add_child(seam)
     add_child(body)
 
 func _create_goal(goal_position: Vector2) -> void:
@@ -242,7 +330,7 @@ func _create_goal(goal_position: Vector2) -> void:
 
 func _on_coin_collected() -> void:
     score += 1
-    score_label.text = "COINS %d" % score
+    score_label.text = "МОНЕТЫ: %d" % score
 
 func _on_enemy_touched() -> void:
     if is_instance_valid(player) and player.invulnerability_time <= 0.0:
@@ -255,10 +343,10 @@ func _lose_life() -> void:
     if not is_instance_valid(player) or player.invulnerability_time > 0.0:
         return
     lives -= 1
-    lives_label.text = "LIVES %d" % lives
+    lives_label.text = "ЖИЗНИ: %d" % lives
     if lives <= 0:
         get_tree().paused = true
-        message_label.text = "GAME OVER — RESTART TO PLAY"
+        message_label.text = "ИГРА ОКОНЧЕНА — ПЕРЕЗАПУСТИТЕ ИГРУ"
     else:
         player.respawn()
 
@@ -269,13 +357,13 @@ func _on_goal_entered(body: Node2D) -> void:
         _load_world(world_index + 1)
     else:
         get_tree().paused = true
-        message_label.text = "YOU WIN! COINS: %d" % score
+        message_label.text = "ПОБЕДА! МОНЕТ СОБРАНО: %d" % score
 
 func _toggle_pause() -> void:
     is_paused = not is_paused
     get_tree().paused = is_paused
     if is_paused:
-        message_label.text = "PAUSED — PRESS ESC / BACK"
+        message_label.text = "ПАУЗА — НАЖМИТЕ ESC / НАЗАД"
     else:
         message_label.text = worlds[world_index]["title"]
 
