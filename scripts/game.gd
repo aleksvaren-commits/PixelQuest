@@ -10,7 +10,6 @@ var score_label: Label
 var lives_label: Label
 var health_label: Label
 var world_label: Label
-var weapon_label: Label
 var message_label: Label
 var touch_layer: CanvasLayer
 
@@ -93,8 +92,6 @@ func _create_hud() -> void:
     row.add_child(lives_label)
     row.add_child(health_label)
     row.add_child(world_label)
-    weapon_label = _make_label("ОРУЖИЕ: МЕЧ")
-    row.add_child(weapon_label)
 
     message_label = _make_label("PIXEL QUEST")
     message_label.add_theme_font_size_override("font_size", 22)
@@ -121,8 +118,7 @@ func _create_touch_controls() -> void:
     _add_touch_button("◀", Vector2(24, -98), Vector2(76, 70), "move_left", false)
     _add_touch_button("▶", Vector2(108, -98), Vector2(76, 70), "move_right", false)
     _add_touch_button("ПРЫЖОК", Vector2(-226, -98), Vector2(104, 76), "jump", true)
-    _add_touch_button("АТАКА", Vector2(-112, -98), Vector2(100, 76), "attack", true)
-    _add_touch_button("СМЕНА", Vector2(-112, -180), Vector2(100, 64), "switch_weapon", true)
+    _add_touch_button("МЕЧ", Vector2(-112, -98), Vector2(100, 76), "attack", true)
 
 func _add_touch_button(caption: String, offset: Vector2, button_size: Vector2,
         action_name: String, right_side: bool) -> void:
@@ -183,21 +179,11 @@ func _load_world(index: int) -> void:
     player.set_spawn(Vector2(90, 445))
     player.fell_out.connect(_on_player_fell)
     player.health_changed.connect(_on_health_changed)
-    player.weapon_changed.connect(_on_weapon_changed)
-
-    # A small number of explicitly destructible crates; normal platforms remain indestructible.
-    for crate_pos in [Vector2(900, 458), Vector2(1770, 308)]:
-        var crate := StaticBody2D.new()
-        crate.set_script(load("res://scripts/destructible_block.gd"))
-        crate.position = crate_pos
-        crate.configure(Vector2(38, 38), 3)
-        add_child(crate)
 
     score_label.text = "МОНЕТЫ %d" % score
     lives_label.text = "♥ ♥ ♥"
     health_label.text = "HP %d/10" % player.health
     world_label.text = "МИР %d/3" % (world_index + 1)
-    weapon_label.text = "ОРУЖИЕ: МЕЧ"
     message_label.text = ["ЛЕСНАЯ ТРОПА", "РУИНЫ НА ЗАКАТЕ", "ХРУСТАЛЬНАЯ ПЕЩЕРА"][world_index]
 
 func _draw_background() -> void:
@@ -295,14 +281,6 @@ func _create_goal(goal_position: Vector2) -> void:
         goal.draw_rect(Rect2(5, -27, 35, 7), Color("#f4d77a"))
     )
     add_child(goal)
-
-func _on_weapon_changed(weapon: String, ammo: int) -> void:
-    if not is_instance_valid(weapon_label):
-        return
-    var names := {"sword":"МЕЧ", "bow":"ЛУК", "bomb":"БОМБА", "dynamite":"ДИНАМИТ"}
-    weapon_label.text = "ОРУЖИЕ: %s" % names.get(weapon, weapon.to_upper())
-    if ammo >= 0:
-        weapon_label.text += " ×%d" % ammo
 
 func _on_coin_collected() -> void:
     score += 1
