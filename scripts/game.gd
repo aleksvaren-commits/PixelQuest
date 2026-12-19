@@ -3,6 +3,7 @@ extends Node2D
 const PLAYER_SCENE_SCRIPT = preload("res://scripts/player.gd")
 const COIN_SCRIPT = preload("res://scripts/coin.gd")
 const ENEMY_SCRIPT = preload("res://scripts/enemy.gd")
+const TOUCH_CONTROLS_SCRIPT = preload("res://scripts/touch_controls.gd")
 
 var player: CharacterBody2D
 var hud: CanvasLayer
@@ -12,12 +13,16 @@ var health_label: Label
 var world_label: Label
 var message_label: Label
 var touch_layer: CanvasLayer
+var touch_controls: Node2D
+var game_over_root: Control
+var game_over_layer: CanvasLayer
 
 var score := 0
 var lives := 3
 var enemy_kill_score := 0
 var world_index := 0
 var is_paused := false
+var is_game_over := false
 
 var worlds := [
     {
@@ -102,6 +107,7 @@ func _create_hud() -> void:
     hud.add_child(message_label)
 
     _create_touch_controls()
+    _create_game_over_overlay()
 
 func _make_label(value: String) -> Label:
     var label := Label.new()
@@ -115,33 +121,61 @@ func _create_touch_controls() -> void:
     touch_layer.layer = 2
     hud.add_child(touch_layer)
 
-    _add_touch_button("◀", Vector2(24, -98), Vector2(76, 70), "move_left", false)
-    _add_touch_button("▶", Vector2(108, -98), Vector2(76, 70), "move_right", false)
-    _add_touch_button("ПРЫЖОК", Vector2(-226, -98), Vector2(104, 76), "jump", true)
-    _add_touch_button("МЕЧ", Vector2(-112, -98), Vector2(100, 76), "attack", true)
+    touch_controls = Node2D.new()
+    touch_controls.set_script(TOUCH_CONTROLS_SCRIPT)
+    touch_layer.add_child(touch_controls)
 
-func _add_touch_button(caption: String, offset: Vector2, button_size: Vector2,
-        action_name: String, right_side: bool) -> void:
-    var button := Button.new()
-    button.text = caption
-    button.size = button_size
-    button.position = offset
-    button.add_theme_font_size_override("font_size", 21)
-    button.modulate = Color(1, 1, 1, 0.86)
-    if right_side:
-        button.anchor_left = 1.0
-        button.anchor_right = 1.0
-    button.anchor_top = 1.0
-    button.anchor_bottom = 1.0
-    touch_layer.add_child(button)
-    button.button_down.connect(func(): Input.action_press(action_name))
-    button.button_up.connect(func(): Input.action_release(action_name))
-    button.tree_exiting.connect(func(): Input.action_release(action_name))
+func _create_game_over_overlay() -> void:
+    game_over_layer = CanvasLayer.new()
+    game_over_layer.layer = 10
+    game_over_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+    add_child(game_over_layer)
+
+    game_over_root = Control.new()
+    game_over_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    game_over_root.visible = false
+    game_over_layer.add_child(game_over_root)
+
+    var shade := ColorRect.new()
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    shade.color = Color(0.015, 0.025, 0.05, 0.82)
+    shade.mouse_filter = Control.MOUSE_FILTER_STOP
+    game_over_root.add_child(shade)
+
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    game_over_root.add_child(center)
+
+    var panel := PanelContainer.new()
+    panel.custom_minimum_size = Vector2(340, 230)
+    center.add_child(panel)
+
+    var column := VBoxContainer.new()
+    column.alignment = BoxContainer.ALIGNMENT_CENTER
+    column.add_theme_constant_override("separation", 16)
+    panel.add_child(column)
+
+    var title := _make_label("ВЫ ПОГИБЛИ")
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 30)
+    column.add_child(title)
+
+    var restart_button := Button.new()
+    restart_button.text = "НАЧАТЬ ЗАНОВО"
+    restart_button.custom_minimum_size = Vector2(280, 54)
+    restart_button.pressed.connect(_restart_game)
+    column.add_child(restart_button)
+
+    var exit_button := Button.new()
+    exit_button.text = "ВЫЙТИ ИЗ ИГРЫ"
+    exit_button.custom_minimum_size = Vector2(280, 48)
+    exit_button.pressed.connect(_exit_game)
+    column.add_child(exit_button)
 
 func _load_world(index: int) -> void:
     world_index = index
     for child in get_children():
-        if child != hud:
+        if child != hud and child != game_over_layer:
             child.queue_free()
 
     var world: Dictionary = worlds[world_index]
@@ -181,7 +215,7 @@ func _load_world(index: int) -> void:
     player.health_changed.connect(_on_health_changed)
 
     score_label.text = "МОНЕТЫ %d" % score
-    lives_label.text = "♥ ♥ ♥"
+    lives_label.text = "ЖИЗНИ %d" % lives
     health_label.text = "HP %d/10" % player.health
     world_label.text = "МИР %d/3" % (world_index + 1)
     message_label.text = ["ЛЕСНАЯ ТРОПА", "РУИНЫ НА ЗАКАТЕ", "ХРУСТАЛЬНАЯ ПЕЩЕРА"][world_index]
@@ -297,7 +331,7 @@ func _on_health_changed(value: int) -> void:
     var hearts := ""
     for i in range(5):
         hearts += "♥ " if i < ceili(float(value) / 2.0) else "♡ "
-    lives_label.text = hearts.strip_edges()
+    lives_label.text = "ЖИЗНИ %d" % lives
     if value <= 0:
         player.invulnerability_time = 0.0
         _lose_life()
@@ -310,17 +344,41 @@ func _on_player_fell() -> void:
     _lose_life()
 
 func _lose_life() -> void:
-    if not is_instance_valid(player) or player.invulnerability_time > 0.0:
+    if is_game_over or not is_instance_valid(player) or player.invulnerability_time > 0.0:
         return
     lives -= 1
-    lives_label.text = "♥ ♥ ♥"
     health_label.text = "HP %d/10" % player.health
     if lives <= 0:
-        get_tree().paused = true
-        message_label.text = "ИГРА ОКОНЧЕНА — ПЕРЕЗАПУСТИТЕ УРОВЕНЬ"
+        _show_game_over()
     else:
         player.respawn()
         _on_health_changed(player.health)
+
+func _show_game_over() -> void:
+    if is_game_over:
+        return
+    is_game_over = true
+    message_label.text = "ИГРА ОКОНЧЕНА"
+    if is_instance_valid(touch_controls):
+        touch_controls.visible = false
+    game_over_root.visible = true
+    get_tree().paused = true
+
+func _restart_game() -> void:
+    get_tree().paused = false
+    is_paused = false
+    is_game_over = false
+    score = 0
+    lives = 3
+    enemy_kill_score = 0
+    game_over_root.visible = false
+    if is_instance_valid(touch_controls):
+        touch_controls.visible = true
+    _load_world(0)
+
+func _exit_game() -> void:
+    get_tree().paused = false
+    get_tree().quit()
 
 func _on_goal_entered(body: Node2D) -> void:
     if body != player:
@@ -332,6 +390,8 @@ func _on_goal_entered(body: Node2D) -> void:
         message_label.text = "ПОБЕДА! МОНЕТЫ: %d" % score
 
 func _toggle_pause() -> void:
+    if is_game_over:
+        return
     is_paused = not is_paused
     get_tree().paused = is_paused
     if is_paused:
