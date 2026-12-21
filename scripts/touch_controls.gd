@@ -5,12 +5,15 @@ extends Node2D
 var finger_actions: Dictionary = {}
 var action_counts: Dictionary = {}
 var button_size := Vector2(78.0, 68.0)
+var controls_enabled := true
 
 func _ready() -> void:
     set_process_input(true)
     queue_redraw()
 
 func _input(event: InputEvent) -> void:
+    if not controls_enabled:
+        return
     if event is InputEventScreenTouch:
         if event.pressed:
             _update_finger(event.index, event.position)
@@ -88,8 +91,16 @@ func _draw_button(center: Vector2, caption: String) -> void:
     draw_string(font, Vector2(rect.position.x, center.y + float(font_size) * 0.35),
         caption, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, font_size, Color.WHITE)
 
-func _exit_tree() -> void:
+func set_controls_enabled(value: bool) -> void:
+    controls_enabled = value
+    if not controls_enabled:
+        release_all_touches()
+
+func release_all_touches() -> void:
     for action_name in action_counts:
         Input.action_release(action_name)
     action_counts.clear()
     finger_actions.clear()
+
+func _exit_tree() -> void:
+    release_all_touches()
