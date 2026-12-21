@@ -1,7 +1,7 @@
 extends Node2D
 
-# Native screen-touch handling: each finger owns its own action, so movement,
-# jump and attack can be held at the same time on Android.
+# Each touch ID owns one action. Independent fingers can hold movement,
+# jump and multiple weapon buttons simultaneously.
 var finger_actions: Dictionary = {}
 var action_counts: Dictionary = {}
 var button_size := Vector2(78.0, 68.0)
@@ -58,8 +58,10 @@ func _action_at(point: Vector2) -> String:
     var centers := {
         "move_left": Vector2(68.0, y),
         "move_right": Vector2(158.0, y),
-        "jump": Vector2(viewport_size.x - 164.0, y),
-        "attack": Vector2(viewport_size.x - 72.0, y)
+        "jump": Vector2(viewport_size.x - 300.0, y),
+        "attack": Vector2(viewport_size.x - 216.0, y),
+        "shoot": Vector2(viewport_size.x - 132.0, y),
+        "throw_bomb": Vector2(viewport_size.x - 48.0, y)
     }
     for action_name in centers:
         var rect := Rect2(centers[action_name] - button_size * 0.5, button_size)
@@ -72,15 +74,17 @@ func _draw() -> void:
     var y := viewport_size.y - 66.0
     _draw_button(Vector2(68.0, y), "◀")
     _draw_button(Vector2(158.0, y), "▶")
-    _draw_button(Vector2(viewport_size.x - 164.0, y), "ПРЫЖОК")
-    _draw_button(Vector2(viewport_size.x - 72.0, y), "МЕЧ")
+    _draw_button(Vector2(viewport_size.x - 300.0, y), "ПРЫЖОК")
+    _draw_button(Vector2(viewport_size.x - 216.0, y), "МЕЧ")
+    _draw_button(Vector2(viewport_size.x - 132.0, y), "ЛУК")
+    _draw_button(Vector2(viewport_size.x - 48.0, y), "БОМБА")
 
 func _draw_button(center: Vector2, caption: String) -> void:
     var rect := Rect2(center - button_size * 0.5, button_size)
     draw_rect(rect, Color(0.055, 0.09, 0.15, 0.76), true)
     draw_rect(rect, Color(0.88, 0.91, 0.96, 0.88), false, 2.0)
     var font := ThemeDB.fallback_font
-    var font_size := 17 if caption.length() > 2 else 28
+    var font_size := 17 if caption.length() > 3 else 22
     draw_string(font, Vector2(rect.position.x, center.y + float(font_size) * 0.35),
         caption, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, font_size, Color.WHITE)
 
