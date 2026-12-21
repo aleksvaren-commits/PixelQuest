@@ -5,8 +5,10 @@ var speed := 620.0
 var damage := 2
 var lifetime := 2.2
 var gravity := 420.0
+var launch_velocity_y := -35.0
 var velocity := Vector2.ZERO
 var owner_player: Node2D
+var target_group := "enemies"
 
 func _ready() -> void:
     collision_layer = 0
@@ -16,7 +18,7 @@ func _ready() -> void:
     s.size = Vector2(18, 5)
     c.shape = s
     add_child(c)
-    velocity = Vector2(direction * speed, -35.0)
+    velocity = Vector2(direction * speed, launch_velocity_y)
     body_entered.connect(_on_body_entered)
 
 func _physics_process(delta: float) -> void:
@@ -35,6 +37,11 @@ func _draw() -> void:
 func _on_body_entered(body: Node2D) -> void:
     if body == owner_player:
         return
-    if body.has_method("take_damage"):
-        body.take_damage(damage, direction)
-    queue_free()
+    if body.is_in_group(target_group) and body.has_method("take_damage"):
+        if target_group == "player":
+            body.take_damage(damage)
+        else:
+            body.take_damage(damage, direction)
+        queue_free()
+    elif body is StaticBody2D:
+        queue_free()
