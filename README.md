@@ -69,3 +69,11 @@ This archive is a clean source project and CI configuration. The GitHub Actions 
 - Bomb: up to 3 bombs. A bomb bounces on the ground, then explodes after a short fuse and damages enemies within its blast radius.
 - Ammo is displayed in the HUD. A new life/world load starts with the default ammo supply.
 - Touch controls use independent finger tracking, so one finger can hold movement while another activates a weapon.
+
+
+## Enemy roles
+
+- Slime: basic ground patrol enemy.
+- Zombie: tougher enemy that detects and chases the player at close range.
+- Skeleton: ranged enemy that stops to fire aimed arrows when the player is within range.
+- Enemies display a small health bar and flash when hit. Defeating tougher enemies awards more coins.
