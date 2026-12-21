@@ -70,8 +70,10 @@ func _physics_process(delta: float) -> void:
     queue_redraw()
 
 func _update_patrol() -> void:
-    if absf(global_position.x - origin_x) > PATROL_RANGE:
-        direction *= -1.0
+    if global_position.x >= origin_x + PATROL_RANGE:
+        direction = -1.0
+    elif global_position.x <= origin_x - PATROL_RANGE:
+        direction = 1.0
     velocity.x = direction * move_speed
 
 func _update_zombie(player: Node2D) -> void:
