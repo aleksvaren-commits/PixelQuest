@@ -163,8 +163,11 @@ func respawn() -> void:
     global_position = spawn_position
     velocity = Vector2.ZERO
     health = MAX_HEALTH
+    arrows = MAX_ARROWS
+    bombs = MAX_BOMBS
     invulnerability_time = 1.25
     health_changed.emit(health)
+    weapon_changed.emit(arrows, bombs)
 
 func _draw() -> void:
     if invulnerability_time > 0.0 and int(animation_clock * 12.0) % 2 == 0:
