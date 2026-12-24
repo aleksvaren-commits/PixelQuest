@@ -131,7 +131,7 @@ func _shoot_at_player(player: Node2D) -> void:
     arrow.set("direction", direction)
     arrow.set("speed", 360.0)
     arrow.set("damage", 1)
-    arrow.set("gravity", 65.0)
+    arrow.set("gravity_strength", 65.0)
     arrow.set("launch_velocity_y", clampf(offset.y * 0.55, -165.0, 165.0))
     arrow.set("owner_player", self)
     arrow.set("target_group", "player")
