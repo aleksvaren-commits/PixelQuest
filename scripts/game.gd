@@ -356,6 +356,18 @@ func _create_platform(position_value: Vector2, size_value: Vector2) -> void:
     ])
     grass.color = Color("#58a65a")
     body.add_child(grass)
+
+    var surface_details := Node2D.new()
+    surface_details.draw.connect(func():
+        var block_count := int(size_value.x / 46.0)
+        for block_index in range(block_count):
+            var dx := -size_value.x * 0.5 + float(block_index) * 46.0 + 8.0
+            var dy := 12.0 + float(posmod(block_index * 13 + int(position_value.x), 3)) * 9.0
+            surface_details.draw_rect(Rect2(dx, dy, 24, 5), Color("#684735"))
+            if block_index % 3 == 0:
+                surface_details.draw_rect(Rect2(dx + 8, -size_value.y * 0.5 + 10, 5, 4), Color("#8bc46a"))
+    )
+    body.add_child(surface_details)
     add_child(body)
 
 func _create_goal(goal_position: Vector2) -> void:
