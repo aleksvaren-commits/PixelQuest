@@ -195,6 +195,13 @@ func set_spawn(point: Vector2) -> void:
     spawn_position = point
 
 func respawn() -> void:
+    is_dying = false
+    death_timer = 0.0
+    set_physics_process(true)
+    set_collision_layer_value(1, true)
+    set_collision_mask_value(1, true)
+    if is_instance_valid(attack_area):
+        attack_area.monitoring = true
     global_position = spawn_position
     velocity = Vector2.ZERO
     health = MAX_HEALTH
