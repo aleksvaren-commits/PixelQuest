@@ -6,6 +6,8 @@ signal defeated(points: int)
 const PROJECTILE_SCRIPT = preload("res://scripts/projectile.gd")
 const GRAVITY := 1400.0
 const PATROL_RANGE := 105.0
+const EDGE_RAY_FORWARD := 18.0
+const EDGE_RAY_DOWN := 34.0
 
 var direction := -1.0
 var origin_x := 0.0
@@ -74,14 +76,36 @@ func _update_patrol() -> void:
         direction = -1.0
     elif global_position.x <= origin_x - PATROL_RANGE:
         direction = 1.0
-    velocity.x = direction * move_speed
+    _move_with_edge_guard(direction * move_speed, true)
+
+func _move_with_edge_guard(horizontal_speed: float, reverse_at_edge: bool) -> void:
+    var move_direction := signf(horizontal_speed)
+    if is_zero_approx(move_direction):
+        velocity.x = 0.0
+        return
+
+    if is_on_floor() and not _has_ground_ahead(move_direction):
+        velocity.x = 0.0
+        if reverse_at_edge:
+            direction = -move_direction
+        return
+
+    velocity.x = horizontal_speed
+
+func _has_ground_ahead(move_direction: float) -> bool:
+    var ray_start := global_position + Vector2(move_direction * EDGE_RAY_FORWARD, 8.0)
+    var ray_end := ray_start + Vector2(0.0, EDGE_RAY_DOWN)
+    var query := PhysicsRayQueryParameters2D.create(ray_start, ray_end, 1)
+    query.exclude = [get_rid()]
+    var hit := get_world_2d().direct_space_state.intersect_ray(query)
+    return not hit.is_empty()
 
 func _update_zombie(player: Node2D) -> void:
     if is_instance_valid(player):
         var offset := player.global_position - global_position
         if absf(offset.x) < 250.0 and absf(offset.y) < 125.0:
             direction = signf(offset.x) if not is_zero_approx(offset.x) else direction
-            velocity.x = direction * move_speed * 1.35
+            _move_with_edge_guard(direction * move_speed * 1.35, false)
             return
     _update_patrol()
 
