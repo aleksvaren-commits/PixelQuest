@@ -25,6 +25,7 @@ var enemy_kill_score := 0
 var world_index := 0
 var is_paused := false
 var is_game_over := false
+var world_theme_colors := [Color("#39785c"), Color("#9b5948"), Color("#686a91"), Color("#426b9a"), Color("#b77a3f"), Color("#397f83"), Color("#795b9d"), Color("#66834b"), Color("#8b536e"), Color("#59738f")]
 
 var worlds := [
     {
@@ -77,6 +78,56 @@ var worlds := [
         "pickups": [[820, 350, "heart", 4], [1940, 350, "arrows", 5], [3240, 240, "bombs", 1]],
         "enemies": [[560,276,"slime"], [1400,366,"zombie"], [2240,276,"skeleton"], [2930,335,"zombie"], [3240,255,"skeleton"]]
     }
+,
+    {
+        "title": "WHISPERING MARSH",
+        "platforms": [[0,500,560,80],[220,390,150,22],[470,315,150,22],[720,405,180,22],[1010,330,160,22],[1280,420,190,22],[1570,345,170,22],[1840,440,260,70],[2220,360,170,22],[2490,285,170,22],[2780,400,240,22],[3130,460,620,80]],
+        "goal": [3420,410],
+        "coins": [[250,350],[500,275],[750,365],[1040,290],[1320,380],[1600,305],[1900,400],[2250,320],[2520,245],[2820,360],[3180,415]],
+        "pickups": [[1040,290,"heart",4],[2520,245,"arrows",5]],
+        "enemies": [[470,291,"slime"],[1010,306,"zombie"],[1570,321,"skeleton"],[2780,376,"zombie"]]
+    },
+    {
+        "title": "CLOCKWORK KEEP",
+        "platforms": [[0,500,650,80],[250,405,170,22],[520,335,170,22],[820,405,180,22],[1120,325,170,22],[1420,405,180,22],[1720,325,180,22],[2020,405,180,22],[2320,325,180,22],[2620,430,520,80],[3010,350,180,22],[3330,450,620,80]],
+        "goal": [3610,400],
+        "coins": [[280,365],[550,295],[850,365],[1150,285],[1450,365],[1750,285],[2050,365],[2350,285],[2670,390],[3050,310],[3370,410]],
+        "pickups": [[850,365,"bombs",1],[2350,285,"heart",4]],
+        "enemies": [[520,311,"zombie"],[1120,301,"skeleton"],[1720,301,"zombie"],[2320,301,"skeleton"],[3050,326,"slime"]]
+    },
+    {
+        "title": "EMBER FOUNDRY",
+        "platforms": [[0,500,620,80],[260,405,170,22],[560,350,160,22],[850,425,170,22],[1130,330,170,22],[1430,390,170,22],[1730,300,170,22],[2040,410,180,22],[2350,335,180,22],[2660,450,500,80],[3020,365,180,22],[3350,450,650,80]],
+        "goal": [3630,400],
+        "coins": [[290,365],[590,310],[880,380],[1160,290],[1460,350],[1760,260],[2070,370],[2380,295],[2700,410],[3050,325],[3390,410]],
+        "pickups": [[1160,290,"arrows",5],[2700,410,"heart",4]],
+        "enemies": [[560,326,"slime"],[1130,306,"skeleton"],[1730,276,"zombie"],[2350,311,"skeleton"],[3020,341,"zombie"]]
+    },
+    {
+        "title": "SKY BRIDGES",
+        "platforms": [[0,500,520,80],[210,395,150,22],[470,310,150,22],[750,230,150,22],[1040,315,150,22],[1330,405,170,22],[1640,320,160,22],[1940,235,160,22],[2240,320,160,22],[2540,410,190,22],[2840,330,170,22],[3150,450,650,80]],
+        "goal": [3430,400],
+        "coins": [[240,355],[500,270],[780,190],[1070,275],[1360,365],[1670,280],[1970,195],[2270,280],[2570,370],[2870,290],[3200,410]],
+        "pickups": [[780,190,"heart",4],[1970,195,"bombs",1]],
+        "enemies": [[470,286,"slime"],[1040,291,"skeleton"],[1640,296,"zombie"],[2240,296,"skeleton"],[2840,306,"slime"]]
+    },
+    {
+        "title": "FROSTBOUND PASS",
+        "platforms": [[0,500,700,80],[280,400,170,22],[590,325,170,22],[900,405,170,22],[1210,315,170,22],[1520,400,170,22],[1830,315,170,22],[2140,405,170,22],[2450,325,170,22],[2760,440,520,80],[3130,350,180,22],[3460,450,650,80]],
+        "goal": [3740,400],
+        "coins": [[310,360],[620,285],[930,365],[1240,275],[1550,360],[1860,275],[2170,365],[2480,285],[2800,400],[3160,310],[3500,410]],
+        "pickups": [[1240,275,"heart",4],[2480,285,"arrows",5]],
+        "enemies": [[590,301,"zombie"],[1210,291,"skeleton"],[1830,291,"slime"],[2450,301,"skeleton"],[3130,326,"zombie"]]
+    },
+    {
+        "title": "SUNken TEMPLE",
+        "platforms": [[0,500,600,80],[230,405,160,22],[500,330,160,22],[780,415,170,22],[1080,340,160,22],[1380,425,170,22],[1680,345,160,22],[1980,425,170,22],[2280,340,160,22],[2580,430,190,22],[2880,350,180,22],[3200,450,650,80]],
+        "goal": [3480,400],
+        "coins": [[260,365],[530,290],[810,375],[1110,300],[1410,385],[1710,305],[2010,385],[2310,300],[2610,390],[2910,310],[3240,410]],
+        "pickups": [[1110,300,"bombs",1],[2310,300,"heart",4]],
+        "enemies": [[500,306,"slime"],[1080,316,"zombie"],[1680,321,"skeleton"],[2280,316,"zombie"],[2880,326,"skeleton"]]
+    }
+
 ]
 
 func _ready() -> void:
@@ -300,9 +351,8 @@ func _draw_background() -> void:
     mid_art.draw.connect(func():
         for i in range(-15, 35):
             var x := float(i) * 300.0
-            var trunk_color := Color("#4b5148") if world_index != 3 else Color("#4b5870")
-            var crown_colors: Array[Color] = [Color("#39785c"), Color("#9b5948"), Color("#686a91"), Color("#426b9a")]
-            var crown_color: Color = crown_colors[mini(world_index, 3)]
+            var trunk_color := Color("#4b5148") if world_index % 4 != 3 else Color("#4b5870")
+            var crown_color: Color = world_theme_colors[mini(world_index, world_theme_colors.size() - 1)]
             mid_art.draw_rect(Rect2(x + 45, 350, 42, 155), trunk_color)
             mid_art.draw_rect(Rect2(x + 12, 290, 108, 90), crown_color)
             mid_art.draw_rect(Rect2(x + 28, 255, 76, 80), crown_color.lightened(0.12))
@@ -345,7 +395,8 @@ func _create_platform(position_value: Vector2, size_value: Vector2) -> void:
         Vector2(size_value.x / 2, size_value.y / 2),
         Vector2(-size_value.x / 2, size_value.y / 2)
     ])
-    ground.color = Color("#80533d")
+    var ground_colors: Array[Color] = [Color("#80533d"),Color("#80604a"),Color("#65516c"),Color("#52677b"),Color("#8b5937"),Color("#47736f"),Color("#65517f"),Color("#617345"),Color("#805064"),Color("#52677b")]
+    ground.color = ground_colors[mini(world_index, ground_colors.size() - 1)]
     body.add_child(ground)
 
     var grass := Polygon2D.new()
@@ -355,7 +406,8 @@ func _create_platform(position_value: Vector2, size_value: Vector2) -> void:
         Vector2(size_value.x / 2, -size_value.y / 2 + 9),
         Vector2(-size_value.x / 2, -size_value.y / 2 + 9)
     ])
-    grass.color = Color("#58a65a")
+    var top_colors: Array[Color] = [Color("#58a65a"),Color("#b16b4d"),Color("#8980a8"),Color("#6c9ac4"),Color("#d18a42"),Color("#5aa7a0"),Color("#a58ac7"),Color("#8baa55"),Color("#bd7892"),Color("#83a4bc")]
+    grass.color = top_colors[mini(world_index, top_colors.size() - 1)]
     body.add_child(grass)
 
     var surface_details := Node2D.new()
@@ -416,7 +468,7 @@ func _on_enemy_defeated(points: int) -> void:
 
 func _on_player_fell() -> void:
     if is_instance_valid(player):
-        player.play_death_animation()
+        player.play_death_animation(true)
 
 func _on_player_death_animation_finished() -> void:
     if is_instance_valid(player):
