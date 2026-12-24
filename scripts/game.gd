@@ -220,7 +220,7 @@ func _load_world(index: int) -> void:
         enemy.position = Vector2(item[0], item[1])
         add_child(enemy)
         var kinds := ["slime", "zombie", "skeleton"]
-        var kind := str(item[2]) if item.size() > 2 else kinds[enemy_number % kinds.size()]
+        var kind: String = str(item[2]) if item.size() > 2 else str(kinds[enemy_number % kinds.size()])
         enemy.configure(kind)
         enemy.touched_player.connect(_on_enemy_touched)
         enemy.defeated.connect(_on_enemy_defeated)
