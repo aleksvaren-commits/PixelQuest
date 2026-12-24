@@ -49,10 +49,7 @@ jobs:
           sdkmanager --sdk_root="$ANDROID_HOME" --install \
             "platform-tools" \
             "platforms;android-34" \
-            "build-tools;34.0.0" \
-            "cmdline-tools;latest" \
-            "cmake;3.10.2.4988404" \
-            "ndk;23.2.8568313"
+            "build-tools;34.0.0"
 
       - name: Create temporary debug signing key
         shell: bash
