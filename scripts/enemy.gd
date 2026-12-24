@@ -96,7 +96,11 @@ func _has_ground_ahead(move_direction: float) -> bool:
     var ray_start := global_position + Vector2(move_direction * EDGE_RAY_FORWARD, 8.0)
     var ray_end := ray_start + Vector2(0.0, EDGE_RAY_DOWN)
     var query := PhysicsRayQueryParameters2D.create(ray_start, ray_end, 1)
-    query.exclude = [get_rid()]
+    var exclusions: Array[RID] = [get_rid()]
+    var player := get_tree().get_first_node_in_group("player") as CollisionObject2D
+    if is_instance_valid(player):
+        exclusions.append(player.get_rid())
+    query.exclude = exclusions
     var hit := get_world_2d().direct_space_state.intersect_ray(query)
     return not hit.is_empty()
 
