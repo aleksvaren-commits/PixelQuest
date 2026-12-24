@@ -27,7 +27,18 @@ var is_game_over := false
 
 var worlds := [
     {
+        "title": "TRAINING ARENA",
+        "goal": [1710, 410],
+        "platforms": [
+            [900, 500, 1900, 80], [480, 360, 190, 18],
+            [980, 315, 190, 18], [1450, 360, 190, 18]
+        ],
+        "coins": [[260,420], [480,315], [760,420], [980,270], [1220,420], [1450,315], [1640,420]],
+        "enemies": [[360,448,"slime"], [620,448,"skeleton"], [1080,448,"zombie"]]
+    },
+    {
         "title": "GREENWOOD TRAIL",
+        "goal": [2890, 410],
         "platforms": [
             [0, 500, 780, 80], [250, 405, 170, 24], [500, 330, 170, 24],
             [740, 420, 190, 24], [1030, 350, 180, 24], [1320, 430, 210, 24],
@@ -36,10 +47,11 @@ var worlds := [
         ],
         "coins": [[300,365], [550,290], [800,380], [1090,310], [1380,390],
                   [1680,310], [1990,380], [2290,300], [2640,405], [2740,405]],
-        "enemies": [[620,468], [1450,398], [2050,388]]
+        "enemies": [[250,381,"slime"], [740,396,"zombie"], [1030,326,"skeleton"]]
     },
     {
         "title": "SUNSET RUINS",
+        "goal": [2890, 410],
         "platforms": [
             [0,500,600,80], [180,395,160,24], [430,320,170,24], [700,405,180,24],
             [980,300,170,24], [1260,390,180,24], [1540,315,180,24],
@@ -47,10 +59,11 @@ var worlds := [
         ],
         "coins": [[220,355], [470,280], [740,365], [1020,260], [1300,350],
                   [1580,275], [1870,380], [2170,290], [2520,385], [2650,385]],
-        "enemies": [[500,288], [1350,358], [2200,298]]
+        "enemies": [[430,296,"slime"], [980,276,"zombie"], [1540,291,"skeleton"]]
     },
     {
         "title": "CRYSTAL CAVERN",
+        "goal": [2890, 410],
         "platforms": [
             [0,500,650,80], [220,390,170,24], [500,300,170,24], [780,390,170,24],
             [1060,300,170,24], [1340,390,170,24], [1620,300,170,24],
@@ -58,7 +71,7 @@ var worlds := [
         ],
         "coins": [[260,350], [540,260], [820,350], [1100,260], [1380,350],
                   [1660,260], [1940,350], [2220,260], [2520,385], [2700,385]],
-        "enemies": [[560,268], [1400,358], [2240,268]]
+        "enemies": [[560,276,"slime"], [1400,366,"zombie"], [2240,276,"skeleton"]]
     }
 ]
 
@@ -206,12 +219,14 @@ func _load_world(index: int) -> void:
         enemy.position = Vector2(item[0], item[1])
         add_child(enemy)
         var kinds := ["slime", "zombie", "skeleton"]
-        enemy.configure(kinds[enemy_number % kinds.size()])
+        var kind := str(item[2]) if item.size() > 2 else kinds[enemy_number % kinds.size()]
+        enemy.configure(kind)
         enemy.touched_player.connect(_on_enemy_touched)
         enemy.defeated.connect(_on_enemy_defeated)
         enemy_number += 1
 
-    _create_goal(Vector2(2890, 410))
+    var goal_data: Array = world.get("goal", [2890, 410])
+    _create_goal(Vector2(goal_data[0], goal_data[1]))
 
     player = CharacterBody2D.new()
     player.set_script(PLAYER_SCENE_SCRIPT)
@@ -227,8 +242,8 @@ func _load_world(index: int) -> void:
     score_label.text = "МОНЕТЫ %d" % score
     lives_label.text = "ЖИЗНИ %d" % lives
     health_label.text = "HP %d/10" % player.health
-    world_label.text = "МИР %d/3" % (world_index + 1)
-    message_label.text = ["ЛЕСНАЯ ТРОПА", "РУИНЫ НА ЗАКАТЕ", "ХРУСТАЛЬНАЯ ПЕЩЕРА"][world_index]
+    world_label.text = "МИР %d/%d" % [world_index + 1, worlds.size()]
+    message_label.text = str(world["title"])
 
 func _draw_background() -> void:
     var parallax := ParallaxBackground.new()
@@ -413,7 +428,7 @@ func _toggle_pause() -> void:
     if is_paused:
         message_label.text = "ПАУЗА — ESC / НАЗАД"
     else:
-        message_label.text = ["ЛЕСНАЯ ТРОПА", "РУИНЫ НА ЗАКАТЕ", "ХРУСТАЛЬНАЯ ПЕЩЕРА"][world_index]
+        message_label.text = str(worlds[world_index]["title"])
 
 func _exit_tree() -> void:
     get_tree().paused = false
