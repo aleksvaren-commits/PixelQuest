@@ -78,6 +78,7 @@ var worlds := [
 func _ready() -> void:
     _create_hud()
     _load_world(0)
+    print("PIXELQUEST_BOOT_OK | world=", world_index, " | children=", get_child_count())
 
 func _process(_delta: float) -> void:
     if Input.is_action_just_pressed("pause_game"):
