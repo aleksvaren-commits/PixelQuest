@@ -249,7 +249,7 @@ func _load_world(index: int) -> void:
 func _draw_background() -> void:
     var parallax := ParallaxBackground.new()
     parallax.name = "WorldParallax"
-    parallax.z_index = -20
+    parallax.layer = -1
     add_child(parallax)
 
     var far_layer := ParallaxLayer.new()
