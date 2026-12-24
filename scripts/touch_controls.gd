@@ -16,6 +16,9 @@ func _input(event: InputEvent) -> void:
         return
     if event is InputEventScreenTouch:
         if event.pressed:
+            var pressed_action := _action_at(event.position)
+            if pressed_action != "":
+                Input.vibrate_handheld(24)
             _update_finger(event.index, event.position)
         else:
             _release_finger(event.index)

@@ -4,12 +4,13 @@ signal fell_out
 signal health_changed(value: int)
 signal attack_started
 signal weapon_changed(arrows_left: int, bombs_left: int)
+signal death_animation_finished
 
 const PROJECTILE_SCRIPT = preload("res://scripts/projectile.gd")
 const EXPLOSIVE_SCRIPT = preload("res://scripts/explosive.gd")
 
-const MOVE_SPEED := 260.0
-const JUMP_SPEED := -590.0
+const MOVE_SPEED := 285.0
+const JUMP_SPEED := -650.0
 const GRAVITY := 1450.0
 const MAX_HEALTH := 10
 const MAX_ARROWS := 10
@@ -30,6 +31,10 @@ var arrow_cooldown := 0.0
 var bomb_cooldown := 0.0
 var attack_flash := 0.0
 var attack_area: Area2D
+var is_dying := false
+var death_timer := 0.0
+var death_phase := 0
+var death_by_fall := false
 
 func _ready() -> void:
     collision_layer = 1
@@ -56,6 +61,7 @@ func _ready() -> void:
     attack_area.set_meta("attack_shape", attack_shape)
 
     var camera := Camera2D.new()
+    camera.name = "FollowCamera"
     camera.position = Vector2(0, -55)
     camera.position_smoothing_enabled = true
     camera.position_smoothing_speed = 5.0
@@ -65,6 +71,33 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
     animation_clock += delta
+    if is_dying:
+        death_timer += delta
+        if death_by_fall:
+            # Falling death: frantic reaching, then a wide-armed helpless fall.
+            if death_timer < 0.38:
+                death_phase = 0
+                velocity.y += GRAVITY * delta * 0.18
+                velocity.x = sin(death_timer * 38.0) * 54.0
+            elif death_timer < 0.92:
+                death_phase = 1
+                velocity.y += GRAVITY * delta * 0.48
+                velocity.x = sin(death_timer * 42.0) * 72.0
+            else:
+                death_phase = 2
+                velocity.y += GRAVITY * delta * 1.55
+                velocity.x = sin(death_timer * 15.0) * 18.0
+        else:
+            # Keep the compact, familiar hit-death animation for ordinary deaths.
+            death_phase = 3
+            velocity.y += GRAVITY * delta * 0.72
+            velocity.x = move_toward(velocity.x, 0.0, 360.0 * delta)
+        move_and_slide()
+        queue_redraw()
+        if death_timer >= (1.45 if death_by_fall else 0.82):
+            set_physics_process(false)
+            death_animation_finished.emit()
+        return
     invulnerability_time = maxf(0.0, invulnerability_time - delta)
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
     arrow_cooldown = maxf(0.0, arrow_cooldown - delta)
@@ -144,13 +177,37 @@ func throw_bomb() -> void:
     weapon_changed.emit(arrows, bombs)
 
 func take_damage(amount: int) -> void:
-    if invulnerability_time > 0.0:
+    if is_dying or invulnerability_time > 0.0:
         return
     health = maxi(0, health - amount)
     invulnerability_time = 1.15
     velocity.y = -220.0
     velocity.x = -facing * 150.0
     health_changed.emit(health)
+    if health <= 0:
+        play_death_animation()
+
+func play_death_animation(from_fall: bool = false) -> void:
+    if is_dying:
+        return
+    is_dying = true
+    death_timer = 0.0
+    death_phase = 0
+    death_by_fall = from_fall
+    invulnerability_time = 999.0
+    velocity = Vector2(0.0, -80.0) if from_fall else Vector2(-facing * 150.0, -220.0)
+    if is_instance_valid(attack_area):
+        attack_area.monitoring = false
+    set_collision_layer_value(1, false)
+    set_collision_mask_value(1, false)
+
+func add_arrows(amount: int) -> void:
+    arrows = mini(MAX_ARROWS, arrows + amount)
+    weapon_changed.emit(arrows, bombs)
+
+func add_bombs(amount: int) -> void:
+    bombs = mini(MAX_BOMBS, bombs + amount)
+    weapon_changed.emit(arrows, bombs)
 
 func heal(amount: int) -> void:
     health = mini(MAX_HEALTH, health + amount)
@@ -160,6 +217,15 @@ func set_spawn(point: Vector2) -> void:
     spawn_position = point
 
 func respawn() -> void:
+    is_dying = false
+    death_timer = 0.0
+    death_phase = 0
+    death_by_fall = false
+    set_physics_process(true)
+    set_collision_layer_value(1, true)
+    set_collision_mask_value(1, true)
+    if is_instance_valid(attack_area):
+        attack_area.monitoring = true
     global_position = spawn_position
     velocity = Vector2.ZERO
     health = MAX_HEALTH
@@ -170,6 +236,9 @@ func respawn() -> void:
     weapon_changed.emit(arrows, bombs)
 
 func _draw() -> void:
+    if is_dying:
+        _draw_skeleton_death()
+        return
     if invulnerability_time > 0.0 and int(animation_clock * 12.0) % 2 == 0:
         return
     # Original blocky adventurer sprite, with a sword swing during attacks.
@@ -187,3 +256,32 @@ func _draw() -> void:
         var sx := 12.0 * facing
         draw_rect(Rect2(sx, -7, 27.0 * facing, 5), Color("#d9e8ef"))
         draw_rect(Rect2(sx + 20.0 * facing, -12, 5, 15), Color("#9b6b42"))
+
+func _draw_skeleton_death() -> void:
+    # The wide, frantic pose is reserved for falling into a pit.
+    var tilt := sin(death_timer * (12.0 if death_by_fall else 5.0)) * (0.22 if death_by_fall else 0.08)
+    draw_set_transform(Vector2.ZERO, tilt, Vector2.ONE)
+    var bone := Color("#eee4c9")
+    var shadow := Color("#9b927f")
+    draw_rect(Rect2(-10, -20, 20, 17), bone)
+    draw_rect(Rect2(-7, -15, 4, 5), Color("#272b36"))
+    draw_rect(Rect2(3, -15, 4, 5), Color("#272b36"))
+    draw_rect(Rect2(-4, -7, 8, 3), shadow)
+    draw_rect(Rect2(-8, -2, 16, 17), bone)
+    for rib in range(3):
+        draw_rect(Rect2(-7, 1 + rib * 4, 14, 2), shadow)
+    draw_rect(Rect2(-2, -1, 4, 19), shadow)
+    var arm_spread := (1.45 if death_phase >= 2 else (1.0 if death_phase == 1 else 0.45)) if death_by_fall else 0.25
+    var arm_y := (-13.0 if death_phase == 1 else 1.0) if death_by_fall else 8.0
+    draw_line(Vector2(-8, 1), Vector2(-15.0 - 8.0 * arm_spread, arm_y), bone, 5.0)
+    draw_line(Vector2(8, 1), Vector2(15.0 + 8.0 * arm_spread, arm_y), bone, 5.0)
+    draw_circle(Vector2(-15.0 - 8.0 * arm_spread, arm_y), 3.0, bone)
+    draw_circle(Vector2(15.0 + 8.0 * arm_spread, arm_y), 3.0, bone)
+    draw_rect(Rect2(-7, 16, 14, 5), bone)
+    var leg_kick := sin(death_timer * 29.0) * 5.0 if death_by_fall and death_phase < 2 else 0.0
+    draw_line(Vector2(-4, 20), Vector2(-5.0 + leg_kick, 32), bone, 5.0)
+    draw_line(Vector2(4, 20), Vector2(5.0 - leg_kick, 32), bone, 5.0)
+    draw_rect(Rect2(-9, 30, 8, 4), shadow)
+    draw_rect(Rect2(2, 30, 8, 4), shadow)
+    draw_rect(Rect2(7, -1, 3, 13), Color("#4b8c83"))
+    draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

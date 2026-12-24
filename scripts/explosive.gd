@@ -52,7 +52,7 @@ func _explode() -> void:
     for hit in space.intersect_shape(query, 64):
         var body: Object = hit.get("collider")
         if body is Node2D and body != self and body.has_method("take_damage"):
-            var dist := (body.global_position - global_position).length()
+            var dist: float = (body.global_position - global_position).length()
             var knockback := signf(body.global_position.x - global_position.x)
             body.take_damage(damage if dist < blast_radius * 0.55 else 2, knockback)
     queue_free()

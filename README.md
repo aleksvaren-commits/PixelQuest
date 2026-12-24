@@ -10,7 +10,7 @@ Clean starter project for a 2D pixel-art platformer built with Godot 4.3.
 - `scripts/game.gd` — worlds, platforms, coins, enemies, HUD and touch controls.
 - `scripts/player.gd` — player physics, jumping and camera.
 - `scripts/coin.gd` — collectible coins.
-- `scripts/enemy.gd` — simple patrolling enemies.
+- `scripts/enemy.gd` — platform-aware enemy AI for slimes, zombies and skeleton archers.
 - `.github/workflows/android.yml` — automatic Android APK build on every push to `main`.
 
 ## Controls
@@ -69,3 +69,21 @@ This archive is a clean source project and CI configuration. The GitHub Actions 
 - Bomb: up to 3 bombs. A bomb bounces on the ground, then explodes after a short fuse and damages enemies within its blast radius.
 - Ammo is displayed in the HUD. A new life/world load starts with the default ammo supply.
 - Touch controls use independent finger tracking, so one finger can hold movement while another activates a weapon.
+
+
+## Enemy roles
+
+- Slime: basic ground patrol enemy.
+- Zombie: tougher enemy that detects and chases the player at close range.
+- Skeleton: ranged enemy that stops to fire aimed arrows when the player is within range.
+- Enemies display a small health bar and flash when hit. Defeating tougher enemies awards more coins.
+
+
+## Enemy testing and world progression
+
+The first world is now a flat training arena with all three enemy types placed close to the starting area. This makes it possible to test melee attacks, arrows, bombs and enemy projectiles without completing the campaign first.
+
+- Slimes patrol and turn back at platform edges.
+- Zombies pursue the player but stop rather than walk off a ledge.
+- Skeleton archers hold their position and shoot at the player from range.
+- The previous three campaign worlds follow the training arena; the HUD shows the current world and total count.
