@@ -85,6 +85,14 @@ jobs:
       - name: Import Godot project
         run: godot --headless --editor --path . --quit
 
+      - name: Run main scene smoke test
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p build
+          godot --headless --path . --quit-after 120 2>&1 | tee build/startup-smoke-test.log
+          grep -F "PIXELQUEST_BOOT_OK" build/startup-smoke-test.log
+
       - name: Export debug APK
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/build/debug.keystore
