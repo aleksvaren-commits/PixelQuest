@@ -91,6 +91,10 @@ jobs:
           set -o pipefail
           mkdir -p build
           godot --headless --path . --quit-after 120 2>&1 | tee build/startup-smoke-test.log
+          if grep -E "SCRIPT ERROR:|ERROR:" build/startup-smoke-test.log; then
+            echo "Godot reported runtime errors during the main scene startup."
+            exit 1
+          fi
           grep -F "PIXELQUEST_BOOT_OK" build/startup-smoke-test.log
 
       - name: Export debug APK
