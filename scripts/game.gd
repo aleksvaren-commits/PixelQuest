@@ -106,7 +106,7 @@ func _create_hud() -> void:
     score_label = _make_label("МОНЕТЫ 0")
     lives_label = _make_label("♥ ♥ ♥")
     health_label = _make_label("HP 10/10")
-    world_label = _make_label("МИР 1/3")
+    world_label = _make_label("МИР 1/4")
     row.add_child(score_label)
     row.add_child(lives_label)
     row.add_child(health_label)
