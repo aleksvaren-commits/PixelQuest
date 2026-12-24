@@ -301,7 +301,8 @@ func _draw_background() -> void:
         for i in range(-15, 35):
             var x := float(i) * 300.0
             var trunk_color := Color("#4b5148") if world_index != 3 else Color("#4b5870")
-            var crown_color := [Color("#39785c"), Color("#9b5948"), Color("#686a91"), Color("#426b9a")][mini(world_index, 3)]
+            var crown_colors: Array[Color] = [Color("#39785c"), Color("#9b5948"), Color("#686a91"), Color("#426b9a")]
+            var crown_color: Color = crown_colors[mini(world_index, 3)]
             mid_art.draw_rect(Rect2(x + 45, 350, 42, 155), trunk_color)
             mid_art.draw_rect(Rect2(x + 12, 290, 108, 90), crown_color)
             mid_art.draw_rect(Rect2(x + 28, 255, 76, 80), crown_color.lightened(0.12))
