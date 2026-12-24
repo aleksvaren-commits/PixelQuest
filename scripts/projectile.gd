@@ -4,7 +4,7 @@ var direction := 1.0
 var speed := 620.0
 var damage := 2
 var lifetime := 2.2
-var gravity := 420.0
+var gravity_strength := 420.0
 var launch_velocity_y := -35.0
 var velocity := Vector2.ZERO
 var owner_player: Node2D
@@ -23,7 +23,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
     lifetime -= delta
-    velocity.y += gravity * delta
+    velocity.y += gravity_strength * delta
     position += velocity * delta
     rotation = velocity.angle()
     queue_redraw()
