@@ -17,6 +17,8 @@ var enemy_kind := "slime"
 var move_speed := 72.0
 var hurt_flash := 0.0
 var attack_cooldown := 0.0
+var knockback_time := 0.0
+var knockback_velocity := Vector2.ZERO
 
 func _ready() -> void:
     origin_x = global_position.x
@@ -47,16 +49,22 @@ func configure(kind: String) -> void:
 
 func _physics_process(delta: float) -> void:
     hurt_flash = maxf(0.0, hurt_flash - delta)
+    knockback_time = maxf(0.0, knockback_time - delta)
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
 
     var player := get_tree().get_first_node_in_group("player") as Node2D
-    match enemy_kind:
-        "zombie":
-            _update_zombie(player)
-        "skeleton":
-            _update_skeleton(player)
-        _:
-            _update_patrol()
+    if knockback_time > 0.0:
+        velocity.x = knockback_velocity.x
+        velocity.y = knockback_velocity.y
+        knockback_velocity.x = move_toward(knockback_velocity.x, 0.0, 620.0 * delta)
+    else:
+        match enemy_kind:
+            "zombie":
+                _update_zombie(player)
+            "skeleton":
+                _update_skeleton(player)
+            _:
+                _update_patrol()
 
     velocity.y += GRAVITY * delta
     move_and_slide()
@@ -142,8 +150,9 @@ func _shoot_at_player(player: Node2D) -> void:
 func take_damage(amount: int, knockback_direction: float = 1.0) -> void:
     health = maxi(0, health - amount)
     hurt_flash = 0.18
-    velocity.x = knockback_direction * 180.0
-    velocity.y = -110.0
+    knockback_time = 0.20
+    knockback_velocity = Vector2(knockback_direction * 245.0, -165.0)
+    velocity = knockback_velocity
     if health <= 0:
         var points := 4 if enemy_kind == "zombie" else (3 if enemy_kind == "skeleton" else 2)
         defeated.emit(points)
