@@ -251,6 +251,12 @@ func _load_world(index: int) -> void:
     player.position = Vector2(90, 445)
     add_child(player)
     player.set_spawn(Vector2(90, 445))
+    var follow_camera := player.get_node_or_null("FollowCamera") as Camera2D
+    if is_instance_valid(follow_camera):
+        follow_camera.limit_left = 0
+        follow_camera.limit_right = int(goal_data[0]) + 320
+        follow_camera.limit_top = -900
+        follow_camera.limit_bottom = 620
     player.fell_out.connect(_on_player_fell)
     player.death_animation_finished.connect(_on_player_death_animation_finished)
     player.health_changed.connect(_on_health_changed)
@@ -274,8 +280,14 @@ func _draw_background() -> void:
     parallax.add_child(far_layer)
     var far_art := Node2D.new()
     far_art.draw.connect(func():
-        far_art.draw_rect(Rect2(-6000, -1200, 14000, 2200), Color("#79b8d0"))
+        var sky_colors := [Color("#79b8d0"), Color("#d58f79"), Color("#8c9bc8"), Color("#354c75")]
+        far_art.draw_rect(Rect2(-6000, -1200, 14000, 2200), sky_colors[mini(world_index, 3)])
         far_art.draw_circle(Vector2(620, 125), 42, Color("#ffe7a0"))
+        for cloud_index in range(-12, 30):
+            var cloud_x := float(cloud_index) * 610.0 + float(posmod(cloud_index * 7, 90))
+            var cloud_y := 90.0 + float(posmod(cloud_index * 11, 120))
+            far_art.draw_rect(Rect2(cloud_x, cloud_y, 95, 16), Color(0.94, 0.96, 0.94, 0.62))
+            far_art.draw_rect(Rect2(cloud_x + 22, cloud_y - 10, 52, 12), Color(0.97, 0.98, 0.96, 0.68))
         for i in range(-12, 28):
             var x := float(i) * 520.0
             var peak := 220.0 + float(posmod(i, 3)) * 55.0
@@ -292,9 +304,16 @@ func _draw_background() -> void:
     mid_art.draw.connect(func():
         for i in range(-15, 35):
             var x := float(i) * 300.0
-            mid_art.draw_rect(Rect2(x + 45, 350, 42, 155), Color("#355e50"))
-            mid_art.draw_rect(Rect2(x + 12, 290, 108, 90), Color("#39785c"))
-            mid_art.draw_rect(Rect2(x + 28, 255, 76, 80), Color("#468966"))
+            var trunk_color := Color("#4b5148") if world_index != 3 else Color("#4b5870")
+            var crown_color := [Color("#39785c"), Color("#9b5948"), Color("#686a91"), Color("#426b9a")][mini(world_index, 3)]
+            mid_art.draw_rect(Rect2(x + 45, 350, 42, 155), trunk_color)
+            mid_art.draw_rect(Rect2(x + 12, 290, 108, 90), crown_color)
+            mid_art.draw_rect(Rect2(x + 28, 255, 76, 80), crown_color.lightened(0.12))
+            if world_index == 2:
+                mid_art.draw_rect(Rect2(x + 8, 405, 112, 12), Color("#b68a53"))
+                mid_art.draw_rect(Rect2(x + 22, 380, 16, 28), Color("#d1b078"))
+            elif world_index == 3:
+                mid_art.draw_colored_polygon(PackedVector2Array([Vector2(x+20,410),Vector2(x+55,300),Vector2(x+90,410)]), Color("#76c9e8",0.7))
     )
     mid_layer.add_child(mid_art)
 
