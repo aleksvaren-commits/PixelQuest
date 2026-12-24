@@ -4,6 +4,7 @@ signal fell_out
 signal health_changed(value: int)
 signal attack_started
 signal weapon_changed(arrows_left: int, bombs_left: int)
+signal death_animation_finished
 
 const PROJECTILE_SCRIPT = preload("res://scripts/projectile.gd")
 const EXPLOSIVE_SCRIPT = preload("res://scripts/explosive.gd")
@@ -30,6 +31,8 @@ var arrow_cooldown := 0.0
 var bomb_cooldown := 0.0
 var attack_flash := 0.0
 var attack_area: Area2D
+var is_dying := false
+var death_timer := 0.0
 
 func _ready() -> void:
     collision_layer = 1
@@ -65,6 +68,16 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
     animation_clock += delta
+    if is_dying:
+        death_timer += delta
+        velocity.y += GRAVITY * delta
+        velocity.x = 0.0
+        move_and_slide()
+        queue_redraw()
+        if death_timer >= 1.15:
+            death_animation_finished.emit()
+            set_physics_process(false)
+        return
     invulnerability_time = maxf(0.0, invulnerability_time - delta)
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
     arrow_cooldown = maxf(0.0, arrow_cooldown - delta)
@@ -144,13 +157,35 @@ func throw_bomb() -> void:
     weapon_changed.emit(arrows, bombs)
 
 func take_damage(amount: int) -> void:
-    if invulnerability_time > 0.0:
+    if is_dying or invulnerability_time > 0.0:
         return
     health = maxi(0, health - amount)
     invulnerability_time = 1.15
     velocity.y = -220.0
     velocity.x = -facing * 150.0
     health_changed.emit(health)
+    if health <= 0:
+        play_death_animation()
+
+func play_death_animation() -> void:
+    if is_dying:
+        return
+    is_dying = true
+    death_timer = 0.0
+    invulnerability_time = 999.0
+    velocity = Vector2(0.0, -470.0)
+    if is_instance_valid(attack_area):
+        attack_area.monitoring = false
+    set_collision_layer_value(1, false)
+    set_collision_mask_value(1, false)
+
+func add_arrows(amount: int) -> void:
+    arrows = mini(MAX_ARROWS, arrows + amount)
+    weapon_changed.emit(arrows, bombs)
+
+func add_bombs(amount: int) -> void:
+    bombs = mini(MAX_BOMBS, bombs + amount)
+    weapon_changed.emit(arrows, bombs)
 
 func heal(amount: int) -> void:
     health = mini(MAX_HEALTH, health + amount)
@@ -170,6 +205,9 @@ func respawn() -> void:
     weapon_changed.emit(arrows, bombs)
 
 func _draw() -> void:
+    if is_dying:
+        _draw_skeleton_death()
+        return
     if invulnerability_time > 0.0 and int(animation_clock * 12.0) % 2 == 0:
         return
     # Original blocky adventurer sprite, with a sword swing during attacks.
@@ -187,3 +225,27 @@ func _draw() -> void:
         var sx := 12.0 * facing
         draw_rect(Rect2(sx, -7, 27.0 * facing, 5), Color("#d9e8ef"))
         draw_rect(Rect2(sx + 20.0 * facing, -12, 5, 15), Color("#9b6b42"))
+
+func _draw_skeleton_death() -> void:
+    # Alex transforms into a skeleton during a classic arcade death jump.
+    var tilt := sin(death_timer * 5.0) * 0.12
+    draw_set_transform(Vector2.ZERO, tilt, Vector2.ONE)
+    var bone := Color("#eee4c9")
+    var shadow := Color("#9b927f")
+    draw_rect(Rect2(-10, -20, 20, 17), bone)
+    draw_rect(Rect2(-7, -15, 4, 5), Color("#272b36"))
+    draw_rect(Rect2(3, -15, 4, 5), Color("#272b36"))
+    draw_rect(Rect2(-4, -7, 8, 3), shadow)
+    draw_rect(Rect2(-8, -2, 16, 17), bone)
+    for rib in range(3):
+        draw_rect(Rect2(-7, 1 + rib * 4, 14, 2), shadow)
+    draw_rect(Rect2(-2, -1, 4, 19), shadow)
+    draw_rect(Rect2(-15, 0, 6, 15), bone)
+    draw_rect(Rect2(9, 0, 6, 15), bone)
+    draw_rect(Rect2(-7, 16, 14, 5), bone)
+    draw_rect(Rect2(-7, 20, 5, 12), bone)
+    draw_rect(Rect2(2, 20, 5, 12), bone)
+    draw_rect(Rect2(-9, 30, 8, 4), shadow)
+    draw_rect(Rect2(2, 30, 8, 4), shadow)
+    draw_rect(Rect2(7, -1, 3, 13), Color("#4b8c83"))
+    draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
