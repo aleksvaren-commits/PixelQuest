@@ -4,6 +4,7 @@ const PLAYER_SCENE_SCRIPT = preload("res://scripts/player.gd")
 const COIN_SCRIPT = preload("res://scripts/coin.gd")
 const ENEMY_SCRIPT = preload("res://scripts/enemy.gd")
 const TOUCH_CONTROLS_SCRIPT = preload("res://scripts/touch_controls.gd")
+const PICKUP_SCRIPT = preload("res://scripts/pickup.gd")
 
 var player: CharacterBody2D
 var hud: CanvasLayer
@@ -31,10 +32,14 @@ var worlds := [
         "goal": [1710, 410],
         "platforms": [
             [900, 500, 1900, 80], [480, 360, 190, 18],
-            [980, 315, 190, 18], [1450, 360, 190, 18]
+            [980, 315, 190, 18], [1450, 360, 190, 18],
+            [1930, 405, 220, 22], [2260, 330, 190, 22], [2590, 410, 240, 22],
+            [3000, 500, 650, 80]
         ],
-        "coins": [[260,420], [480,315], [760,420], [980,270], [1220,420], [1450,315], [1640,420]],
-        "enemies": [[360,448,"slime"], [560,448,"skeleton"], [1080,448,"zombie"]]
+        "goal": [3280, 410],
+        "coins": [[260,420], [480,315], [760,420], [980,270], [1220,420], [1450,315], [1640,420], [1930,360], [2260,285], [2590,365], [2900,420], [3100,420]],
+        "pickups": [[820, 420, "heart", 4], [1510, 315, "arrows", 5], [2360, 285, "bombs", 1]],
+        "enemies": [[360,448,"slime"], [560,448,"skeleton"], [1080,448,"zombie"], [2070,375,"slime"], [2650,380,"zombie"]]
     },
     {
         "title": "GREENWOOD TRAIL",
@@ -43,11 +48,12 @@ var worlds := [
             [0, 500, 780, 80], [250, 405, 170, 24], [500, 330, 170, 24],
             [740, 420, 190, 24], [1030, 350, 180, 24], [1320, 430, 210, 24],
             [1630, 350, 190, 24], [1940, 420, 210, 24], [2240, 340, 180, 24],
-            [2530, 450, 470, 80]
+            [2530, 450, 470, 80], [2920, 400, 190, 22], [3230, 330, 200, 22], [3550, 450, 650, 80]
         ],
-        "coins": [[300,365], [550,290], [800,380], [1090,310], [1380,390],
-                  [1680,310], [1990,380], [2290,300], [2640,405], [2740,405]],
-        "enemies": [[250,381,"slime"], [740,396,"zombie"], [1030,326,"skeleton"]]
+        "goal": [3820, 400],
+        "coins": [[300,365], [550,290], [800,380], [1090,310], [1380,390], [1680,310], [1990,380], [2290,300], [2640,405], [2740,405], [2950,360], [3260,290], [3550,405]],
+        "pickups": [[1160, 310, "heart", 4], [2320, 300, "arrows", 5], [3320, 290, "bombs", 1]],
+        "enemies": [[250,381,"slime"], [740,396,"zombie"], [1030,326,"skeleton"], [2950,375,"zombie"], [3260,305,"skeleton"]]
     },
     {
         "title": "SUNSET RUINS",
@@ -55,11 +61,12 @@ var worlds := [
         "platforms": [
             [0,500,600,80], [180,395,160,24], [430,320,170,24], [700,405,180,24],
             [980,300,170,24], [1260,390,180,24], [1540,315,180,24],
-            [1830,420,190,24], [2130,330,190,24], [2430,430,570,80]
+            [1830,420,190,24], [2130,330,190,24], [2430,430,570,80], [2910,365,200,22], [3220,300,190,22], [3540,450,650,80]
         ],
-        "coins": [[220,355], [470,280], [740,365], [1020,260], [1300,350],
-                  [1580,275], [1870,380], [2170,290], [2520,385], [2650,385]],
-        "enemies": [[430,296,"slime"], [980,276,"zombie"], [1540,291,"skeleton"]]
+        "goal": [3810, 400],
+        "coins": [[220,355], [470,280], [740,365], [1020,260], [1300,350], [1580,275], [1870,380], [2170,290], [2520,385], [2650,385], [2940,325], [3250,255], [3540,405]],
+        "pickups": [[700, 365, "heart", 4], [1870, 380, "arrows", 5], [3250, 255, "bombs", 1]],
+        "enemies": [[430,296,"slime"], [980,276,"zombie"], [1540,291,"skeleton"], [2940,340,"slime"], [3260,275,"skeleton"]]
     },
     {
         "title": "CRYSTAL CAVERN",
@@ -67,11 +74,12 @@ var worlds := [
         "platforms": [
             [0,500,650,80], [220,390,170,24], [500,300,170,24], [780,390,170,24],
             [1060,300,170,24], [1340,390,170,24], [1620,300,170,24],
-            [1900,390,170,24], [2180,300,170,24], [2460,430,540,80]
+            [1900,390,170,24], [2180,300,170,24], [2460,430,540,80], [2900,360,200,22], [3210,285,190,22], [3530,450,680,80]
         ],
-        "coins": [[260,350], [540,260], [820,350], [1100,260], [1380,350],
-                  [1660,260], [1940,350], [2220,260], [2520,385], [2700,385]],
-        "enemies": [[560,276,"slime"], [1400,366,"zombie"], [2240,276,"skeleton"]]
+        "goal": [3800, 400],
+        "coins": [[260,350], [540,260], [820,350], [1100,260], [1380,350], [1660,260], [1940,350], [2220,260], [2520,385], [2700,385], [2930,320], [3240,240], [3530,405]],
+        "pickups": [[820, 350, "heart", 4], [1940, 350, "arrows", 5], [3240, 240, "bombs", 1]],
+        "enemies": [[560,276,"slime"], [1400,366,"zombie"], [2240,276,"skeleton"], [2930,335,"zombie"], [3240,255,"skeleton"]]
     }
 ]
 
@@ -213,6 +221,14 @@ func _load_world(index: int) -> void:
         add_child(coin)
         coin.collected.connect(_on_coin_collected)
 
+    for item in world.get("pickups", []):
+        var pickup := Area2D.new()
+        pickup.set_script(PICKUP_SCRIPT)
+        pickup.position = Vector2(item[0], item[1])
+        pickup.configure(str(item[2]), int(item[3]))
+        add_child(pickup)
+        pickup.collected.connect(_on_pickup_collected)
+
     var enemy_number := 0
     for item in world["enemies"]:
         var enemy := CharacterBody2D.new()
@@ -236,6 +252,7 @@ func _load_world(index: int) -> void:
     add_child(player)
     player.set_spawn(Vector2(90, 445))
     player.fell_out.connect(_on_player_fell)
+    player.death_animation_finished.connect(_on_player_death_animation_finished)
     player.health_changed.connect(_on_health_changed)
     player.weapon_changed.connect(_on_weapon_changed)
     _on_weapon_changed(player.arrows, player.bombs)
@@ -359,8 +376,7 @@ func _on_health_changed(value: int) -> void:
         hearts += "♥ " if i < ceili(float(value) / 2.0) else "♡ "
     lives_label.text = "ЖИЗНИ %d" % lives
     if value <= 0:
-        player.invulnerability_time = 0.0
-        _lose_life()
+        player.play_death_animation()
 
 func _on_weapon_changed(arrows_left: int, bombs_left: int) -> void:
     if is_instance_valid(weapons_label):
@@ -371,7 +387,24 @@ func _on_enemy_defeated(points: int) -> void:
     score_label.text = "МОНЕТЫ %d" % score
 
 func _on_player_fell() -> void:
+    if is_instance_valid(player):
+        player.play_death_animation()
+
+func _on_player_death_animation_finished() -> void:
+    if is_instance_valid(player):
+        player.invulnerability_time = 0.0
     _lose_life()
+
+func _on_pickup_collected(kind: String, amount: int) -> void:
+    if not is_instance_valid(player):
+        return
+    match kind:
+        "heart":
+            player.heal(amount)
+        "arrows":
+            player.add_arrows(amount)
+        "bombs":
+            player.add_bombs(amount)
 
 func _lose_life() -> void:
     if is_game_over or not is_instance_valid(player) or player.invulnerability_time > 0.0:
