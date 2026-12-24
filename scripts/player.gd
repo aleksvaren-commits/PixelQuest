@@ -33,6 +33,7 @@ var attack_flash := 0.0
 var attack_area: Area2D
 var is_dying := false
 var death_timer := 0.0
+var death_phase := 0
 
 func _ready() -> void:
     collision_layer = 1
@@ -71,11 +72,21 @@ func _physics_process(delta: float) -> void:
     animation_clock += delta
     if is_dying:
         death_timer += delta
-        velocity.y += GRAVITY * delta
-        velocity.x = 0.0
+        if death_timer < 0.42:
+            death_phase = 0
+            velocity.y = -470.0 + death_timer * 520.0
+            velocity.x = sin(death_timer * 25.0) * 32.0
+        elif death_timer < 0.95:
+            death_phase = 1
+            velocity.y += GRAVITY * delta * 0.32
+            velocity.x = sin(death_timer * 34.0) * 46.0
+        else:
+            death_phase = 2
+            velocity.y += GRAVITY * delta * 1.45
+            velocity.x = sin(death_timer * 18.0) * 22.0
         move_and_slide()
         queue_redraw()
-        if death_timer >= 1.15:
+        if death_timer >= 1.45:
             set_physics_process(false)
             death_animation_finished.emit()
         return
@@ -173,6 +184,7 @@ func play_death_animation() -> void:
         return
     is_dying = true
     death_timer = 0.0
+    death_phase = 0
     invulnerability_time = 999.0
     velocity = Vector2(0.0, -470.0)
     if is_instance_valid(attack_area):
@@ -248,8 +260,12 @@ func _draw_skeleton_death() -> void:
     for rib in range(3):
         draw_rect(Rect2(-7, 1 + rib * 4, 14, 2), shadow)
     draw_rect(Rect2(-2, -1, 4, 19), shadow)
-    draw_rect(Rect2(-15, 0, 6, 15), bone)
-    draw_rect(Rect2(9, 0, 6, 15), bone)
+    var arm_spread := 1.0 if death_phase >= 1 else 0.35
+    var arm_y := -10.0 if death_phase >= 1 else 9.0
+    draw_line(Vector2(-8, 1), Vector2(-15.0 - 8.0 * arm_spread, arm_y), bone, 5.0)
+    draw_line(Vector2(8, 1), Vector2(15.0 + 8.0 * arm_spread, arm_y), bone, 5.0)
+    draw_circle(Vector2(-15.0 - 8.0 * arm_spread, arm_y), 3.0, bone)
+    draw_circle(Vector2(15.0 + 8.0 * arm_spread, arm_y), 3.0, bone)
     draw_rect(Rect2(-7, 16, 14, 5), bone)
     draw_rect(Rect2(-7, 20, 5, 12), bone)
     draw_rect(Rect2(2, 20, 5, 12), bone)
