@@ -59,6 +59,7 @@ func _ready() -> void:
     attack_area.set_meta("attack_shape", attack_shape)
 
     var camera := Camera2D.new()
+    camera.name = "FollowCamera"
     camera.position = Vector2(0, -55)
     camera.position_smoothing_enabled = true
     camera.position_smoothing_speed = 5.0
@@ -75,8 +76,8 @@ func _physics_process(delta: float) -> void:
         move_and_slide()
         queue_redraw()
         if death_timer >= 1.15:
-            death_animation_finished.emit()
             set_physics_process(false)
+            death_animation_finished.emit()
         return
     invulnerability_time = maxf(0.0, invulnerability_time - delta)
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
