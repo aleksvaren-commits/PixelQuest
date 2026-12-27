@@ -18,6 +18,11 @@ var touch_layer: CanvasLayer
 var touch_controls: Node2D
 var game_over_root: Control
 var game_over_layer: CanvasLayer
+var menu_layer: CanvasLayer
+var menu_root: Control
+var best_score := 0
+var vibration_enabled := true
+var game_started := false
 
 var score := 0
 var lives := 3
@@ -31,13 +36,13 @@ var worlds := [
     {
         "title": "TRAINING ARENA",
         "platforms": [
-            [900, 500, 1900, 80], [480, 360, 190, 18],
-            [980, 315, 190, 18], [1450, 360, 190, 18],
-            [1930, 405, 220, 22], [2260, 330, 190, 22], [2590, 410, 240, 22],
-            [3000, 500, 650, 80]
+            [0, 500, 760, 80], [300, 410, 180, 22], [540, 365, 180, 22],
+            [820, 420, 190, 22], [1100, 350, 190, 22], [1390, 410, 190, 22],
+            [1680, 350, 190, 22], [1970, 420, 220, 22], [2260, 345, 190, 22],
+            [2540, 440, 470, 80], [2920, 390, 190, 22], [3220, 330, 200, 22], [3550, 450, 650, 80]
         ],
-        "goal": [3280, 410],
-        "coins": [[260,420], [480,315], [760,420], [980,270], [1220,420], [1450,315], [1640,420], [1930,360], [2260,285], [2590,365], [2900,420], [3100,420]],
+        "goal": [3820, 400],
+        "coins": [[300,370], [560,325], [850,380], [1130,310], [1420,370], [1710,310], [2000,380], [2290,305], [2640,395], [2740,395], [2950,350], [3250,290], [3550,405]],
         "pickups": [[820, 420, "heart", 4], [1510, 315, "arrows", 5], [2360, 285, "bombs", 1]],
         "enemies": [[360,448,"slime"], [560,448,"skeleton"], [1080,448,"zombie"], [2070,375,"slime"], [2650,380,"zombie"]]
     },
@@ -131,9 +136,114 @@ var worlds := [
 ]
 
 func _ready() -> void:
+    _load_preferences()
     _create_hud()
+    _create_main_menu()
+    print("PIXELQUEST_BOOT_OK | menu_ready | children=", get_child_count())
+
+func _load_preferences() -> void:
+    var config := ConfigFile.new()
+    if config.load("user://pixelquest.cfg") == OK:
+        vibration_enabled = bool(config.get_value("settings", "vibration", true))
+        best_score = int(config.get_value("records", "best_score", 0))
+
+func _save_preferences() -> void:
+    var config := ConfigFile.new()
+    config.set_value("settings", "vibration", vibration_enabled)
+    config.set_value("records", "best_score", best_score)
+    config.save("user://pixelquest.cfg")
+
+func _create_main_menu() -> void:
+    menu_layer = CanvasLayer.new()
+    menu_layer.layer = 20
+    menu_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+    add_child(menu_layer)
+    menu_root = Control.new()
+    menu_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    menu_layer.add_child(menu_root)
+    _show_main_menu()
+
+func _clear_menu() -> void:
+    for child in menu_root.get_children():
+        child.queue_free()
+
+func _menu_panel(title_text: String) -> VBoxContainer:
+    _clear_menu()
+    var shade := ColorRect.new()
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    shade.color = Color(0.025, 0.045, 0.085, 0.94)
+    menu_root.add_child(shade)
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    menu_root.add_child(center)
+    var panel := PanelContainer.new()
+    panel.custom_minimum_size = Vector2(460, 390)
+    center.add_child(panel)
+    var column := VBoxContainer.new()
+    column.alignment = BoxContainer.ALIGNMENT_CENTER
+    column.add_theme_constant_override("separation", 14)
+    panel.add_child(column)
+    var title := _make_label(title_text)
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 32)
+    column.add_child(title)
+    return column
+
+func _menu_button(parent: VBoxContainer, caption: String, callback: Callable) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.custom_minimum_size = Vector2(360, 56)
+    button.add_theme_font_size_override("font_size", 22)
+    button.pressed.connect(callback)
+    parent.add_child(button)
+
+func _show_main_menu() -> void:
+    if is_instance_valid(touch_controls):
+        touch_controls.call("set_controls_enabled", false)
+        touch_controls.visible = false
+    var column := _menu_panel("PIXEL QUEST")
+    var subtitle := _make_label("ПРИКЛЮЧЕНИЕ АЛЕКСА")
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(subtitle)
+    _menu_button(column, "ИГРАТЬ", _start_game)
+    _menu_button(column, "НАСТРОЙКИ", _show_settings)
+    _menu_button(column, "ТАБЛИЦА РЕКОРДОВ", _show_records)
+    var best := _make_label("ЛУЧШИЙ РЕЗУЛЬТАТ: %d" % best_score)
+    best.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(best)
+
+func _show_settings() -> void:
+    var column := _menu_panel("НАСТРОЙКИ")
+    var vibration := CheckBox.new()
+    vibration.text = "Вибрация при нажатии"
+    vibration.button_pressed = vibration_enabled
+    vibration.add_theme_font_size_override("font_size", 20)
+    vibration.toggled.connect(func(value: bool):
+        vibration_enabled = value
+        _save_preferences()
+        if is_instance_valid(touch_controls):
+            touch_controls.set("vibration_enabled", value)
+    )
+    column.add_child(vibration)
+    _menu_button(column, "НАЗАД", _show_main_menu)
+
+func _show_records() -> void:
+    var column := _menu_panel("РЕКОРДЫ")
+    var record := _make_label("ЛУЧШИЙ СЧЁТ: %d\nПРОЙДЕНО МИРОВ: %d/%d" % [best_score, world_index + (1 if game_started else 0), worlds.size()])
+    record.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(record)
+    _menu_button(column, "НАЗАД", _show_main_menu)
+
+func _start_game() -> void:
+    if is_instance_valid(menu_root):
+        menu_root.visible = false
+    game_started = true
+    if is_instance_valid(touch_controls):
+        touch_controls.visible = true
+        touch_controls.call("set_controls_enabled", true)
+        touch_controls.set("vibration_enabled", vibration_enabled)
     _load_world(0)
-    print("PIXELQUEST_BOOT_OK | world=", world_index, " | children=", get_child_count())
+
 
 func _process(_delta: float) -> void:
     if Input.is_action_just_pressed("pause_game"):
@@ -184,6 +294,8 @@ func _create_hud() -> void:
     hud.add_child(weapons_label)
 
     _create_touch_controls()
+    touch_controls.set("vibration_enabled", vibration_enabled)
+    touch_controls.visible = false
     _create_game_over_overlay()
 
 func _make_label(value: String) -> Label:
@@ -468,6 +580,10 @@ func _on_enemy_defeated(points: int) -> void:
 
 func _on_player_fell() -> void:
     if is_instance_valid(player):
+        var follow_camera := player.get_node_or_null("FollowCamera") as Camera2D
+        if is_instance_valid(follow_camera):
+            follow_camera.limit_bottom = 2400
+            follow_camera.position_smoothing_enabled = false
         player.play_death_animation(true)
 
 func _on_player_death_animation_finished() -> void:
@@ -500,6 +616,8 @@ func _lose_life() -> void:
 func _show_game_over() -> void:
     if is_game_over:
         return
+    best_score = maxi(best_score, score)
+    _save_preferences()
     is_game_over = true
     message_label.text = "ИГРА ОКОНЧЕНА"
     if is_instance_valid(touch_controls):
@@ -531,6 +649,8 @@ func _on_goal_entered(body: Node2D) -> void:
     if world_index < worlds.size() - 1:
         _load_world(world_index + 1)
     else:
+        best_score = maxi(best_score, score)
+        _save_preferences()
         get_tree().paused = true
         message_label.text = "ПОБЕДА! МОНЕТЫ: %d" % score
 
