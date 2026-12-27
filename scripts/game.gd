@@ -610,6 +610,10 @@ func _lose_life() -> void:
     if lives <= 0:
         _show_game_over()
     else:
+        var follow_camera := player.get_node_or_null("FollowCamera") as Camera2D
+        if is_instance_valid(follow_camera):
+            follow_camera.limit_bottom = 620
+            follow_camera.position_smoothing_enabled = true
         player.respawn()
         _on_health_changed(player.health)
 
