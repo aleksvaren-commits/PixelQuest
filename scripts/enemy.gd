@@ -75,7 +75,13 @@ func _physics_process(delta: float) -> void:
     for index in range(get_slide_collision_count()):
         var collider := get_slide_collision(index).get_collider()
         if collider is Node2D and collider.is_in_group("player"):
-            touched_player.emit()
+            var hero := collider as CharacterBody2D
+            if hero.velocity.y > 0.0 and hero.global_position.y < global_position.y - 7.0:
+                if hero.has_method("bounce_from_stomp"):
+                    hero.bounce_from_stomp()
+                take_damage(999, signf(hero.global_position.x - global_position.x))
+            else:
+                touched_player.emit()
 
     queue_redraw()
 
