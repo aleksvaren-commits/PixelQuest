@@ -38,7 +38,7 @@ var death_by_fall := false
 
 func _ready() -> void:
     collision_layer = 1
-    collision_mask = 1
+    collision_mask = 3
 
     var collision := CollisionShape2D.new()
     var shape := RectangleShape2D.new()
@@ -127,7 +127,16 @@ func _physics_process(delta: float) -> void:
         throw_bomb()
 
     attack_area.position.x = 27.0 * facing
+    var was_falling := velocity.y > 0.0
     move_and_slide()
+    if was_falling:
+        for collision_index in range(get_slide_collision_count()):
+            var hit := get_slide_collision(collision_index).get_collider()
+            if hit is Node2D and hit.is_in_group("enemies") and global_position.y < hit.global_position.y:
+                if hit.has_method("take_damage"):
+                    hit.take_damage(999, signf(global_position.x - hit.global_position.x))
+                bounce_from_stomp()
+                break
     queue_redraw()
 
     if global_position.y > 560.0:
