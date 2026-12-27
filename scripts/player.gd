@@ -130,7 +130,7 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
     queue_redraw()
 
-    if global_position.y > 850.0:
+    if global_position.y > 560.0:
         fell_out.emit()
 
 func attack() -> void:
@@ -195,7 +195,7 @@ func play_death_animation(from_fall: bool = false) -> void:
     death_phase = 0
     death_by_fall = from_fall
     invulnerability_time = 999.0
-    velocity = Vector2(0.0, -80.0) if from_fall else Vector2(-facing * 150.0, -220.0)
+    velocity = Vector2(0.0, 70.0) if from_fall else Vector2(-facing * 150.0, -220.0)
     if is_instance_valid(attack_area):
         attack_area.monitoring = false
     set_collision_layer_value(1, false)
@@ -237,7 +237,10 @@ func respawn() -> void:
 
 func _draw() -> void:
     if is_dying:
-        _draw_skeleton_death()
+        if death_by_fall:
+            _draw_skeleton_death()
+        else:
+            _draw_normal_death()
         return
     if invulnerability_time > 0.0 and int(animation_clock * 12.0) % 2 == 0:
         return
@@ -256,6 +259,24 @@ func _draw() -> void:
         var sx := 12.0 * facing
         draw_rect(Rect2(sx, -7, 27.0 * facing, 5), Color("#d9e8ef"))
         draw_rect(Rect2(sx + 20.0 * facing, -12, 5, 15), Color("#9b6b42"))
+
+func bounce_from_stomp() -> void:
+    if not is_dying:
+        velocity.y = JUMP_SPEED * 0.62
+        invulnerability_time = maxf(invulnerability_time, 0.12)
+
+func _draw_normal_death() -> void:
+    # Preserve the compact original hit-death silhouette.
+    var tilt := sin(death_timer * 10.0) * 0.08
+    draw_set_transform(Vector2.ZERO, tilt, Vector2.ONE)
+    draw_rect(Rect2(-10, -5, 20, 18), Color("#e8a05b"))
+    draw_rect(Rect2(-12, -17, 24, 14), Color("#633f32"))
+    draw_rect(Rect2(-9, -20, 18, 8), Color("#f3c27b"))
+    draw_rect(Rect2(-11, 11, 9, 9), Color("#35549b"))
+    draw_rect(Rect2(2, 11, 9, 9), Color("#35549b"))
+    draw_line(Vector2(-12, 0), Vector2(-21, -8), Color("#f3c27b"), 5.0)
+    draw_line(Vector2(12, 0), Vector2(21, -8), Color("#f3c27b"), 5.0)
+    draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_skeleton_death() -> void:
     # The wide, frantic pose is reserved for falling into a pit.
