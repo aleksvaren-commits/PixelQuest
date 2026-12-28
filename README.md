@@ -87,3 +87,10 @@ The first world is now a flat training arena with all three enemy types placed c
 - Zombies pursue the player but stop rather than walk off a ledge.
 - Skeleton archers hold their position and shoot at the player from range.
 - The previous three campaign worlds follow the training arena; the HUD shows the current world and total count.
+
+
+## Visual style update
+
+- PixelQuest voxel-inspired hero and enemy rendering pass.
+- Block-style main menu and custom SVG application icon.
+- Android build verification for the current visual update is tracked in GitHub Actions.
