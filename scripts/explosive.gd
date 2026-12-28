@@ -34,11 +34,20 @@ func _physics_process(delta: float) -> void:
     queue_redraw()
 
 func _draw() -> void:
-    draw_rect(Rect2(-9, -6, 18, 12), Color("#39434c"))
-    draw_circle(Vector2(-3, -3), 3, Color("#aeb8bf"))
-    draw_rect(Rect2(5, -9, 5, 5), Color("#d9a64e"))
-    if fuse < 0.45 and int(clock * 14.0) % 2 == 0:
-        draw_circle(Vector2.ZERO, 14, Color("#ffb347"))
+    var pulse := 1.0 + sin(clock * 10.0) * 0.08
+    draw_circle(Vector2.ZERO, 15.0 * pulse, Color(1.0, 0.48, 0.12, 0.10))
+    draw_rect(Rect2(-10, -7, 20, 14), Color("#202b38"))
+    draw_rect(Rect2(-8, -6, 16, 11), Color("#56616b"))
+    draw_rect(Rect2(-6, -5, 8, 3), Color("#aeb8bf"))
+    draw_rect(Rect2(-7, 2, 14, 3), Color("#303b49"))
+    draw_rect(Rect2(5, -10, 5, 5), Color("#d9a64e"))
+    draw_line(Vector2(7, -9), Vector2(10, -14), Color("#d6d1c5"), 2.0)
+    if fuse < 0.45:
+        var flash := 14.0 + sin(clock * 38.0) * 5.0
+        draw_circle(Vector2(9, -15), flash, Color(1.0, 0.56, 0.12, 0.20))
+        if int(clock * 14.0) % 2 == 0:
+            draw_circle(Vector2(9, -15), 5.0, Color("#fff2a6"))
+        draw_circle(Vector2(-12, -12), 2.0, Color("#ffdb72"))
 
 func _explode() -> void:
     var space := get_world_2d().direct_space_state
