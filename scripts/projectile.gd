@@ -31,8 +31,12 @@ func _physics_process(delta: float) -> void:
         queue_free()
 
 func _draw() -> void:
-    draw_rect(Rect2(-10, -2, 20, 4), Color("#d9e8ef"))
-    draw_colored_polygon(PackedVector2Array([Vector2(10,-4),Vector2(16,0),Vector2(10,4)]), Color("#9b7651"))
+    draw_line(Vector2(-19, 0), Vector2(-5, 0), Color(0.35, 0.75, 1.0, 0.22), 7.0)
+    draw_line(Vector2(-15, 0), Vector2(-3, 0), Color("#9edcff"), 3.0)
+    draw_rect(Rect2(-8, -2, 18, 4), Color("#e8f4fa"))
+    draw_rect(Rect2(-4, -1, 10, 2), Color("#ffffff"))
+    draw_colored_polygon(PackedVector2Array([Vector2(10,-5),Vector2(18,0),Vector2(10,5)]), Color("#a77a4b"))
+    draw_colored_polygon(PackedVector2Array([Vector2(11,-2),Vector2(15,0),Vector2(11,2)]), Color("#f4d39a"))
 
 func _on_body_entered(body: Node2D) -> void:
     if body == owner_player:
