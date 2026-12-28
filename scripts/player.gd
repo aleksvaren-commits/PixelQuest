@@ -253,21 +253,63 @@ func _draw() -> void:
         return
     if invulnerability_time > 0.0 and int(animation_clock * 12.0) % 2 == 0:
         return
-    # Original blocky adventurer sprite, with a sword swing during attacks.
-    draw_rect(Rect2(-10, -5, 20, 18), Color("#e8a05b"))
-    draw_rect(Rect2(-12, -17, 24, 14), Color("#633f32"))
-    draw_rect(Rect2(-9, -20, 18, 8), Color("#f3c27b"))
-    draw_rect(Rect2(-7 if facing > 0 else 2, -13, 5, 5), Color("#25243a"))
-    draw_rect(Rect2(-11, 11, 9, 9), Color("#35549b"))
-    draw_rect(Rect2(2, 11, 9, 9), Color("#35549b"))
-    draw_rect(Rect2(-13, 18, 12, 5), Color("#292638"))
-    draw_rect(Rect2(1, 18, 12, 5), Color("#292638"))
-    draw_rect(Rect2(-15, 0, 5, 11), Color("#f3c27b"))
-    draw_rect(Rect2(10, 0, 5, 11), Color("#f3c27b"))
+
+    var run_phase := sin(animation_clock * 13.0) if absf(velocity.x) > 25.0 and is_on_floor() else 0.0
+    var bob := absf(run_phase) * 1.8
+    var leg_swing := run_phase * 5.0
+    var cloak := Color("#31558f")
+    var cloak_light := Color("#527bc0")
+    var skin := Color("#f0b879")
+    var dark := Color("#292b3d")
+
+    # Ground shadow and soft aura make the hero readable against detailed scenery.
+    draw_ellipse(Vector2(0, 24), Vector2(14, 4), Color(0.025, 0.035, 0.06, 0.28))
+    draw_circle(Vector2(0, -5 - bob), 19, Color(0.35, 0.72, 1.0, 0.07))
+    # Boots and articulated legs.
+    draw_rect(Rect2(-10 + leg_swing, 12 - bob, 8, 10), Color("#263b68"))
+    draw_rect(Rect2(2 - leg_swing, 12 - bob, 8, 10), Color("#263b68"))
+    draw_rect(Rect2(-12 + leg_swing, 19 - bob, 11, 5), dark)
+    draw_rect(Rect2(1 - leg_swing, 19 - bob, 12, 5), dark)
+    draw_rect(Rect2(-11 + leg_swing, 19 - bob, 8, 2), Color("#9cb8d8"))
+    draw_rect(Rect2(2 - leg_swing, 19 - bob, 8, 2), Color("#9cb8d8"))
+    # Tunic, belt, shoulder pads and highlights.
+    draw_rect(Rect2(-11, -7 - bob, 22, 21), cloak)
+    draw_rect(Rect2(-8, -5 - bob, 16, 15), cloak_light)
+    draw_rect(Rect2(-12, -6 - bob, 5, 12), Color("#263d70"))
+    draw_rect(Rect2(7, -6 - bob, 5, 12), Color("#263d70"))
+    draw_rect(Rect2(-10, 7 - bob, 20, 3), Color("#b17a43"))
+    draw_rect(Rect2(-2, 6 - bob, 4, 5), Color("#f2d18a"))
+    draw_line(Vector2(-8, -1 - bob), Vector2(-4, 8 - bob), Color("#9fc1e8"), 2.0)
+    # Arms, gloves and expressive face.
+    var arm_y := -1.0 - bob + (sin(animation_clock * 13.0) * 3.0 if absf(velocity.x) > 25.0 else 0.0)
+    draw_rect(Rect2(-15, arm_y, 5, 12), cloak)
+    draw_rect(Rect2(10, arm_y, 5, 12), cloak)
+    draw_rect(Rect2(-16, arm_y + 9, 6, 5), skin)
+    draw_rect(Rect2(10, arm_y + 9, 6, 5), skin)
+    draw_rect(Rect2(-10, -20 - bob, 20, 16), skin)
+    draw_rect(Rect2(-12, -22 - bob, 24, 7), Color("#53372f"))
+    draw_rect(Rect2(-9, -27 - bob, 18, 7), Color("#6f4936"))
+    draw_rect(Rect2(-10, -17 - bob, 20, 3), Color("#d88e57"))
+    var eye_x := 4.0 * facing
+    draw_rect(Rect2(eye_x - 2, -16 - bob, 3, 4), Color("#20283c"))
+    draw_rect(Rect2(eye_x - 1, -16 - bob, 1, 1), Color.WHITE)
+    draw_rect(Rect2(-8 if facing > 0 else 4, -11 - bob, 5, 2), Color("#9b5948"))
+    # Animated sword arc with a bright core and fading trail.
     if attack_flash > 0.0:
-        var sx := 12.0 * facing
-        draw_rect(Rect2(sx, -7, 27.0 * facing, 5), Color("#d9e8ef"))
-        draw_rect(Rect2(sx + 20.0 * facing, -12, 5, 15), Color("#9b6b42"))
+        var progress := 1.0 - attack_flash / 0.18
+        var center := Vector2(16.0 * facing, -4.0 - bob)
+        var sweep := 24.0 + progress * 34.0
+        draw_arc(center, sweep, -1.05 if facing > 0 else 2.1, 1.05 if facing > 0 else 4.2, 24,
+            Color(0.55, 0.85, 1.0, 0.22 + attack_flash), 9.0, true)
+        draw_arc(center, sweep, -1.05 if facing > 0 else 2.1, 1.05 if facing > 0 else 4.2, 24,
+            Color("#e8f7ff"), 3.0, true)
+        draw_line(center, center + Vector2(30.0 * facing, -13.0), Color("#ffffff"), 2.0)
+func draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
+    var points := PackedVector2Array()
+    for i in range(20):
+        var angle := TAU * float(i) / 20.0
+        points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
+    draw_colored_polygon(points, color)
 
 func bounce_from_stomp() -> void:
     if not is_dying:
