@@ -154,6 +154,8 @@ func _shoot_at_player(player: Node2D) -> void:
     attack_cooldown = 1.85
 
 func take_damage(amount: int, knockback_direction: float = 1.0) -> void:
+    if health <= 0:
+        return
     health = maxi(0, health - amount)
     hurt_flash = 0.18
     knockback_time = 0.20
@@ -170,7 +172,10 @@ func _draw() -> void:
     draw_ellipse(Vector2(0, 15), Vector2(16, 4), Color(0.02, 0.025, 0.04, 0.25))
     if enemy_kind == "zombie":
         # Ragged undead with stitched coat, mossy skin and glowing eyes.
-        draw_rect(Rect2(-12, -8 + bob, 24, 20), Color("#385c45") * tint)
+        draw_rect(Rect2(-13, -8 + bob, 26, 21), Color("#263e35") * tint)
+        draw_rect(Rect2(-11, -9 + bob, 18, 19), Color("#6fa45e") * tint)
+        draw_rect(Rect2(7, -9 + bob, 4, 19), Color("#416b4b") * tint)
+        draw_rect(Rect2(-11, -9 + bob, 18, 4), Color("#91bd70") * tint)
         draw_rect(Rect2(-10, -15 + bob, 20, 14), Color("#6fa45e") * tint)
         draw_rect(Rect2(-13, -17 + bob, 9, 6), Color("#416b4b") * tint)
         draw_rect(Rect2(4, -17 + bob, 9, 6), Color("#416b4b") * tint)
@@ -187,7 +192,10 @@ func _draw() -> void:
         draw_rect(Rect2(4, 11, 5, 2), Color("#b28a52"))
     elif enemy_kind == "skeleton":
         # Bone plates, rib cage, skull and a little rusty weapon.
-        draw_rect(Rect2(-10, -15 + bob, 20, 15), Color("#d8d2bb") * tint)
+        draw_rect(Rect2(-11, -15 + bob, 22, 16), Color("#8c887c") * tint)
+        draw_rect(Rect2(-10, -16 + bob, 17, 15), Color("#e8e1ca") * tint)
+        draw_rect(Rect2(7, -15 + bob, 4, 14), Color("#b5ae9b") * tint)
+        draw_rect(Rect2(-10, -16 + bob, 17, 4), Color("#fff1d2") * tint)
         draw_rect(Rect2(-8, -12 + bob, 4, 5), Color("#272a35"))
         draw_rect(Rect2(4, -12 + bob, 4, 5), Color("#272a35"))
         draw_rect(Rect2(-4, -5 + bob, 8, 2), Color("#756e65"))
