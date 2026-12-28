@@ -165,29 +165,64 @@ func take_damage(amount: int, knockback_direction: float = 1.0) -> void:
         queue_free()
 
 func _draw() -> void:
-    var tint := Color("#ff8b8b") if hurt_flash > 0.0 else Color.WHITE
+    var tint := Color("#ff9a9a") if hurt_flash > 0.0 else Color.WHITE
+    var bob := sin(Time.get_ticks_msec() * 0.009) * 1.5
+    draw_ellipse(Vector2(0, 15), Vector2(16, 4), Color(0.02, 0.025, 0.04, 0.25))
     if enemy_kind == "zombie":
-        draw_rect(Rect2(-13, -12, 26, 22), Color("#4d985b") * tint)
-        draw_rect(Rect2(-9, -7, 5, 5), Color("#f4e8c9"))
-        draw_rect(Rect2(4, -7, 5, 5), Color("#f4e8c9"))
-        draw_rect(Rect2(-10, 10, 8, 6), Color("#315b83"))
-        draw_rect(Rect2(3, 10, 8, 6), Color("#315b83"))
+        # Ragged undead with stitched coat, mossy skin and glowing eyes.
+        draw_rect(Rect2(-12, -8 + bob, 24, 20), Color("#385c45") * tint)
+        draw_rect(Rect2(-10, -15 + bob, 20, 14), Color("#6fa45e") * tint)
+        draw_rect(Rect2(-13, -17 + bob, 9, 6), Color("#416b4b") * tint)
+        draw_rect(Rect2(4, -17 + bob, 9, 6), Color("#416b4b") * tint)
+        draw_rect(Rect2(-8, -10 + bob, 5, 4), Color("#f4e8bd"))
+        draw_rect(Rect2(4, -10 + bob, 5, 4), Color("#f4e8bd"))
+        draw_rect(Rect2(-7, -9 + bob, 2, 3), Color("#e15c46"))
+        draw_rect(Rect2(5, -9 + bob, 2, 3), Color("#e15c46"))
+        draw_rect(Rect2(-4, -2 + bob, 9, 3), Color("#29352d"))
+        draw_line(Vector2(-10, 0 + bob), Vector2(-17, 8 + bob), Color("#6fa45e"), 5.0)
+        draw_line(Vector2(10, 0 + bob), Vector2(17, 8 + bob), Color("#6fa45e"), 5.0)
+        draw_rect(Rect2(-11, 9, 9, 7), Color("#344b6c"))
+        draw_rect(Rect2(2, 9, 9, 7), Color("#344b6c"))
+        draw_rect(Rect2(-11, 11, 5, 2), Color("#b28a52"))
+        draw_rect(Rect2(4, 11, 5, 2), Color("#b28a52"))
     elif enemy_kind == "skeleton":
-        draw_rect(Rect2(-12, -11, 24, 21), Color("#d8d5c7") * tint)
-        draw_rect(Rect2(-8, -6, 5, 5), Color("#292638"))
-        draw_rect(Rect2(4, -6, 5, 5), Color("#292638"))
-        draw_rect(Rect2(-10, 10, 7, 6), Color("#aaa79b"))
-        draw_rect(Rect2(3, 10, 7, 6), Color("#aaa79b"))
-        draw_line(Vector2(10.0 * direction, -4), Vector2(18.0 * direction, 8), Color("#8d704d"), 3.0)
+        # Bone plates, rib cage, skull and a little rusty weapon.
+        draw_rect(Rect2(-10, -15 + bob, 20, 15), Color("#d8d2bb") * tint)
+        draw_rect(Rect2(-8, -12 + bob, 4, 5), Color("#272a35"))
+        draw_rect(Rect2(4, -12 + bob, 4, 5), Color("#272a35"))
+        draw_rect(Rect2(-4, -5 + bob, 8, 2), Color("#756e65"))
+        draw_rect(Rect2(-8, 1, 16, 12), Color("#d7d0bc") * tint)
+        for rib in range(3):
+            draw_arc(Vector2(0, 2 + rib * 3), 7.0, 0.15, PI - 0.15, 10, Color("#8f8a7e"), 2.0)
+        draw_line(Vector2(-7, 0), Vector2(-14, 9), Color("#e7dfc9"), 4.0)
+        draw_line(Vector2(7, 0), Vector2(14, 9), Color("#e7dfc9"), 4.0)
+        draw_line(Vector2(-4, 12), Vector2(-7, 19), Color("#e7dfc9"), 4.0)
+        draw_line(Vector2(4, 12), Vector2(7, 19), Color("#e7dfc9"), 4.0)
+        draw_line(Vector2(10.0 * direction, -2), Vector2(19.0 * direction, 8), Color("#9c7547"), 3.0)
+        draw_line(Vector2(17.0 * direction, 5), Vector2(20.0 * direction, 1), Color("#d7d0bc"), 2.0)
     else:
-        draw_rect(Rect2(-14, -10, 28, 20), Color("#8b4b55") * tint)
-        draw_rect(Rect2(-9, -6, 6, 6), Color("#fff1d2"))
-        draw_rect(Rect2(4, -6, 6, 6), Color("#fff1d2"))
-        draw_rect(Rect2(-7, -4, 3, 3), Color("#292638"))
-        draw_rect(Rect2(6, -4, 3, 3), Color("#292638"))
-        draw_rect(Rect2(-10, 9, 8, 5), Color("#4b2d42"))
-        draw_rect(Rect2(3, 9, 8, 5), Color("#4b2d42"))
+        # Slime body with translucent layered gel, inner core and tiny highlights.
+        draw_ellipse(Vector2(0, 1 + bob), Vector2(15, 12), Color("#593747") * tint)
+        draw_ellipse(Vector2(0, -1 + bob), Vector2(12, 10), Color("#a95a69") * tint)
+        draw_ellipse(Vector2(-3, -5 + bob), Vector2(7, 4), Color("#e99a9d") * tint)
+        draw_rect(Rect2(-9, -3 + bob, 5, 5), Color("#fff1d2"))
+        draw_rect(Rect2(4, -3 + bob, 5, 5), Color("#fff1d2"))
+        draw_rect(Rect2(-7, -2 + bob, 2, 3), Color("#292638"))
+        draw_rect(Rect2(6, -2 + bob, 2, 3), Color("#292638"))
+        draw_arc(Vector2(0, 3 + bob), 5.0, 0.2, PI - 0.2, 10, Color("#542d42"), 1.5)
+        draw_circle(Vector2(-5, -7 + bob), 2.0, Color(1, 1, 1, 0.7))
 
-    draw_rect(Rect2(-15, -22, 30, 4), Color("#26313a"))
+    # Health bar gets a dark frame, bright fill and a glint.
+    draw_rect(Rect2(-17, -25, 34, 6), Color("#202a36"))
+    draw_rect(Rect2(-16, -24, 32, 4), Color("#583d48"))
     var health_ratio := clampf(float(health) / float(max_health), 0.0, 1.0)
-    draw_rect(Rect2(-14, -21, 28.0 * health_ratio, 2), Color("#83c96d"))
+    var hp_color := Color("#83d879").lerp(Color("#e85b55"), 1.0 - health_ratio)
+    draw_rect(Rect2(-16, -24, 32.0 * health_ratio, 4), hp_color)
+    draw_line(Vector2(-15, -23), Vector2(-15 + 30.0 * health_ratio, -23), Color(1, 1, 1, 0.35), 1.0)
+
+func draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
+    var points := PackedVector2Array()
+    for i in range(24):
+        var angle := TAU * float(i) / 24.0
+        points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
+    draw_colored_polygon(points, color)
