@@ -171,13 +171,43 @@ func _menu_panel(title_text: String) -> VBoxContainer:
     _clear_menu()
     var shade := ColorRect.new()
     shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    shade.color = Color(0.025, 0.045, 0.085, 0.94)
+    shade.color = Color("#172638")
     menu_root.add_child(shade)
+
+    # Layered voxel hills and blocky trees give the menu the same world language.
+    for i in range(13):
+        var block := ColorRect.new()
+        var block_width := 92.0 + float((i * 37) % 65)
+        var block_height := 54.0 + float((i * 19) % 70)
+        block.position = Vector2(float(i) * 86.0 - 20.0, 540.0 - block_height)
+        block.size = Vector2(block_width, block_height)
+        block.color = Color("#294b43") if i % 2 == 0 else Color("#345b4a")
+        block.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        menu_root.add_child(block)
+        var grass := ColorRect.new()
+        grass.position = block.position + Vector2(0, 0)
+        grass.size = Vector2(block_width, 10)
+        grass.color = Color("#79a84e")
+        grass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        menu_root.add_child(grass)
+
     var center := CenterContainer.new()
     center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     menu_root.add_child(center)
     var panel := PanelContainer.new()
-    panel.custom_minimum_size = Vector2(460, 390)
+    panel.custom_minimum_size = Vector2(480, 410)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color("#263b4b")
+    panel_style.border_color = Color("#101b29")
+    panel_style.set_border_width_all(5)
+    panel_style.set_corner_radius_all(2)
+    panel_style.shadow_color = Color(0, 0, 0, 0.48)
+    panel_style.shadow_size = 12
+    panel_style.content_margin_left = 28
+    panel_style.content_margin_right = 28
+    panel_style.content_margin_top = 22
+    panel_style.content_margin_bottom = 22
+    panel.add_theme_stylebox_override("panel", panel_style)
     center.add_child(panel)
     var column := VBoxContainer.new()
     column.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -185,7 +215,11 @@ func _menu_panel(title_text: String) -> VBoxContainer:
     panel.add_child(column)
     var title := _make_label(title_text)
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size", 32)
+    title.add_theme_font_size_override("font_size", 38)
+    title.add_theme_color_override("font_color", Color("#f8d77b"))
+    title.add_theme_color_override("font_shadow_color", Color("#633d2c"))
+    title.add_theme_constant_override("shadow_offset_x", 3)
+    title.add_theme_constant_override("shadow_offset_y", 4)
     column.add_child(title)
     return column
 
@@ -194,6 +228,24 @@ func _menu_button(parent: VBoxContainer, caption: String, callback: Callable) ->
     button.text = caption
     button.custom_minimum_size = Vector2(360, 56)
     button.add_theme_font_size_override("font_size", 22)
+    button.add_theme_color_override("font_color", Color("#fff1c8"))
+    button.add_theme_color_override("font_hover_color", Color("#ffffff"))
+    button.add_theme_color_override("font_pressed_color", Color("#f3d37a"))
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color("#527b45")
+    normal.border_color = Color("#1b352d")
+    normal.set_border_width_all(4)
+    normal.set_corner_radius_all(2)
+    normal.content_margin_top = 8
+    normal.content_margin_bottom = 8
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = Color("#6d994f")
+    var pressed := normal.duplicate() as StyleBoxFlat
+    pressed.bg_color = Color("#3d623c")
+    button.add_theme_stylebox_override("normal", normal)
+    button.add_theme_stylebox_override("hover", hover)
+    button.add_theme_stylebox_override("pressed", pressed)
+    button.add_theme_stylebox_override("focus", hover)
     button.pressed.connect(callback)
     parent.add_child(button)
 
