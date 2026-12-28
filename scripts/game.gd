@@ -492,7 +492,7 @@ func _draw_background() -> void:
         for i in range(-22, 42):
             var x := float(i) * 305.0
             var trunk := Color("#514b48") if world_index % 4 != 3 else Color("#46536d")
-            var leaf := world_theme_colors[mini(world_index, world_theme_colors.size() - 1)]
+            var leaf: Color = world_theme_colors[mini(world_index, world_theme_colors.size() - 1)]
             # Layered tree crowns with shaded undersides and highlights.
             mid_art.draw_rect(Rect2(x + 49, 340, 26, 170), trunk)
             mid_art.draw_rect(Rect2(x + 39, 365, 46, 105), trunk.darkened(0.12))
