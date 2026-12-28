@@ -3,19 +3,31 @@ extends CharacterBody2D
 signal fell_out
 signal health_changed(value: int)
 signal attack_started
+signal weapon_changed(arrows_left: int, bombs_left: int)
+
+const PROJECTILE_SCRIPT = preload("res://scripts/projectile.gd")
+const EXPLOSIVE_SCRIPT = preload("res://scripts/explosive.gd")
 
 const MOVE_SPEED := 260.0
 const JUMP_SPEED := -590.0
 const GRAVITY := 1450.0
 const MAX_HEALTH := 10
+const MAX_ARROWS := 10
+const MAX_BOMBS := 3
 const ATTACK_COOLDOWN := 0.42
+const ARROW_COOLDOWN := 0.34
+const BOMB_COOLDOWN := 0.78
 
 var spawn_position := Vector2.ZERO
 var invulnerability_time := 0.0
 var animation_clock := 0.0
 var facing := 1.0
 var health := MAX_HEALTH
+var arrows := MAX_ARROWS
+var bombs := MAX_BOMBS
 var attack_cooldown := 0.0
+var arrow_cooldown := 0.0
+var bomb_cooldown := 0.0
 var attack_flash := 0.0
 var attack_area: Area2D
 
@@ -49,10 +61,14 @@ func _ready() -> void:
     camera.position_smoothing_speed = 5.0
     add_child(camera)
 
+    weapon_changed.emit(arrows, bombs)
+
 func _physics_process(delta: float) -> void:
     animation_clock += delta
     invulnerability_time = maxf(0.0, invulnerability_time - delta)
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
+    arrow_cooldown = maxf(0.0, arrow_cooldown - delta)
+    bomb_cooldown = maxf(0.0, bomb_cooldown - delta)
     attack_flash = maxf(0.0, attack_flash - delta)
 
     if not is_on_floor():
@@ -72,6 +88,10 @@ func _physics_process(delta: float) -> void:
 
     if Input.is_action_just_pressed("attack"):
         attack()
+    if Input.is_action_just_pressed("shoot"):
+        shoot_arrow()
+    if Input.is_action_just_pressed("throw_bomb"):
+        throw_bomb()
 
     attack_area.position.x = 27.0 * facing
     move_and_slide()
@@ -97,6 +117,32 @@ func attack() -> void:
     if is_instance_valid(hit_shape):
         hit_shape.disabled = true
 
+func shoot_arrow() -> void:
+    if arrows <= 0 or arrow_cooldown > 0.0:
+        return
+    arrows -= 1
+    arrow_cooldown = ARROW_COOLDOWN
+
+    var arrow = PROJECTILE_SCRIPT.new()
+    arrow.set("direction", facing)
+    arrow.set("owner_player", self)
+    get_parent().add_child(arrow)
+    arrow.global_position = global_position + Vector2(25.0 * facing, -4.0)
+    weapon_changed.emit(arrows, bombs)
+
+func throw_bomb() -> void:
+    if bombs <= 0 or bomb_cooldown > 0.0:
+        return
+    bombs -= 1
+    bomb_cooldown = BOMB_COOLDOWN
+
+    var bomb = EXPLOSIVE_SCRIPT.new()
+    bomb.set("direction", facing)
+    bomb.set("owner_player", self)
+    get_parent().add_child(bomb)
+    bomb.global_position = global_position + Vector2(18.0 * facing, -8.0)
+    weapon_changed.emit(arrows, bombs)
+
 func take_damage(amount: int) -> void:
     if invulnerability_time > 0.0:
         return
@@ -117,8 +163,11 @@ func respawn() -> void:
     global_position = spawn_position
     velocity = Vector2.ZERO
     health = MAX_HEALTH
+    arrows = MAX_ARROWS
+    bombs = MAX_BOMBS
     invulnerability_time = 1.25
     health_changed.emit(health)
+    weapon_changed.emit(arrows, bombs)
 
 func _draw() -> void:
     if invulnerability_time > 0.0 and int(animation_clock * 12.0) % 2 == 0:

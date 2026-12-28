@@ -16,8 +16,9 @@ Clean starter project for a 2D pixel-art platformer built with Godot 4.3.
 ## Controls
 
 - Keyboard: A / D or arrow keys to move; Space / Up to jump; Esc to pause.
-- Gamepad: D-pad left/right; button 0 to jump.
-- Touch: on-screen left, right and jump buttons.
+- Gamepad: D-pad left/right; button 0 to jump, button 2 to use the sword, button 3 to shoot an arrow, button 1 to throw a bomb.
+- Touch: left/right, jump, sword, bow and bomb buttons; movement and attacks can be combined with multiple fingers.
+- Keyboard: F — sword, G — bow, H — bomb.
 - Android remote: the remote must send standard arrow/Enter/Space key events or be mapped in the Godot Input Map.
 
 ## Build locally
@@ -59,3 +60,12 @@ This archive is a clean source project and CI configuration. The GitHub Actions 
 Управление: A/D или стрелки — движение, Space — прыжок, F — атака, Esc/Back — пауза.
 
 Сборка Godot 4.3 / Android выполняется прежним workflow GitHub Actions. После загрузки файлов в репозиторий проверьте сборку и игровой баланс на устройстве.
+
+
+## Weapon system
+
+- Sword: short-range attack, unlimited use, cooldown.
+- Bow: up to 10 arrows, fired in the direction the player faces. Arrows damage enemies and disappear when they hit a target or the environment.
+- Bomb: up to 3 bombs. A bomb bounces on the ground, then explodes after a short fuse and damages enemies within its blast radius.
+- Ammo is displayed in the HUD. A new life/world load starts with the default ammo supply.
+- Touch controls use independent finger tracking, so one finger can hold movement while another activates a weapon.

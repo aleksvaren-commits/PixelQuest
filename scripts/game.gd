@@ -12,6 +12,7 @@ var lives_label: Label
 var health_label: Label
 var world_label: Label
 var message_label: Label
+var weapons_label: Label
 var touch_layer: CanvasLayer
 var touch_controls: Node2D
 var game_over_root: Control
@@ -105,6 +106,13 @@ func _create_hud() -> void:
     message_label.anchor_right = 0.75
     message_label.offset_top = 12
     hud.add_child(message_label)
+
+    weapons_label = _make_label("СТРЕЛЫ 10   БОМБЫ 3")
+    weapons_label.position = Vector2(700, 16)
+    weapons_label.size = Vector2(245, 30)
+    weapons_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    weapons_label.add_theme_font_size_override("font_size", 16)
+    hud.add_child(weapons_label)
 
     _create_touch_controls()
     _create_game_over_overlay()
@@ -213,6 +221,8 @@ func _load_world(index: int) -> void:
     player.set_spawn(Vector2(90, 445))
     player.fell_out.connect(_on_player_fell)
     player.health_changed.connect(_on_health_changed)
+    player.weapon_changed.connect(_on_weapon_changed)
+    _on_weapon_changed(player.arrows, player.bombs)
 
     score_label.text = "МОНЕТЫ %d" % score
     lives_label.text = "ЖИЗНИ %d" % lives
@@ -336,6 +346,10 @@ func _on_health_changed(value: int) -> void:
         player.invulnerability_time = 0.0
         _lose_life()
 
+func _on_weapon_changed(arrows_left: int, bombs_left: int) -> void:
+    if is_instance_valid(weapons_label):
+        weapons_label.text = "СТРЕЛЫ %d   БОМБЫ %d" % [arrows_left, bombs_left]
+
 func _on_enemy_defeated(points: int) -> void:
     score += points
     score_label.text = "МОНЕТЫ %d" % score
@@ -360,6 +374,7 @@ func _show_game_over() -> void:
     is_game_over = true
     message_label.text = "ИГРА ОКОНЧЕНА"
     if is_instance_valid(touch_controls):
+        touch_controls.call("set_controls_enabled", false)
         touch_controls.visible = false
     game_over_root.visible = true
     get_tree().paused = true
@@ -374,6 +389,7 @@ func _restart_game() -> void:
     game_over_root.visible = false
     if is_instance_valid(touch_controls):
         touch_controls.visible = true
+        touch_controls.call("set_controls_enabled", true)
     _load_world(0)
 
 func _exit_game() -> void:

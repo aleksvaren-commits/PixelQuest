@@ -6,6 +6,7 @@ var damage := 2
 var lifetime := 2.2
 var gravity := 420.0
 var velocity := Vector2.ZERO
+var owner_player: Node2D
 
 func _ready() -> void:
     collision_layer = 0
@@ -32,9 +33,8 @@ func _draw() -> void:
     draw_colored_polygon(PackedVector2Array([Vector2(10,-4),Vector2(16,0),Vector2(10,4)]), Color("#9b7651"))
 
 func _on_body_entered(body: Node2D) -> void:
+    if body == owner_player:
+        return
     if body.has_method("take_damage"):
         body.take_damage(damage, direction)
-        queue_free()
-    elif body.has_method("apply_explosion_damage"):
-        body.apply_explosion_damage(damage)
-        queue_free()
+    queue_free()
