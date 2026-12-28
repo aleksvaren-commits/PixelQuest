@@ -434,57 +434,100 @@ func _draw_background() -> void:
     parallax.layer = -1
     add_child(parallax)
 
+    var sky_palette := [
+        [Color("#78b9d5"), Color("#b5d8d8"), Color("#ffe4a8")],
+        [Color("#d18473"), Color("#edb18a"), Color("#ffe0a2")],
+        [Color("#727da8"), Color("#a5a6c8"), Color("#e6d3c4")],
+        [Color("#263d65"), Color("#526b91"), Color("#b6c8e0")],
+        [Color("#bd774b"), Color("#e6a46a"), Color("#ffe0a0")],
+        [Color("#397d87"), Color("#82b9ad"), Color("#d6e8c5")],
+        [Color("#72558e"), Color("#b08bb5"), Color("#f0c4bd")],
+        [Color("#6f8e58"), Color("#b2c58a"), Color("#e4d7a2")],
+        [Color("#9a5d77"), Color("#d99a9c"), Color("#f3d0b1")],
+        [Color("#526f91"), Color("#9cb8c9"), Color("#e0e9e4")]
+    ]
+    var palette: Array = sky_palette[mini(world_index, sky_palette.size() - 1)]
     var far_layer := ParallaxLayer.new()
-    far_layer.motion_scale = Vector2(0.12, 0.12)
+    far_layer.motion_scale = Vector2(0.10, 0.10)
     parallax.add_child(far_layer)
     var far_art := Node2D.new()
     far_art.draw.connect(func():
-        var sky_colors := [Color("#79b8d0"), Color("#d58f79"), Color("#8c9bc8"), Color("#354c75")]
-        far_art.draw_rect(Rect2(-6000, -1200, 14000, 2200), sky_colors[mini(world_index, 3)])
-        far_art.draw_circle(Vector2(620, 125), 42, Color("#ffe7a0"))
-        for cloud_index in range(-12, 30):
-            var cloud_x := float(cloud_index) * 610.0 + float(posmod(cloud_index * 7, 90))
-            var cloud_y := 90.0 + float(posmod(cloud_index * 11, 120))
-            far_art.draw_rect(Rect2(cloud_x, cloud_y, 95, 16), Color(0.94, 0.96, 0.94, 0.62))
-            far_art.draw_rect(Rect2(cloud_x + 22, cloud_y - 10, 52, 12), Color(0.97, 0.98, 0.96, 0.68))
-        for i in range(-12, 28):
-            var x := float(i) * 520.0
-            var peak := 220.0 + float(posmod(i, 3)) * 55.0
+        far_art.draw_rect(Rect2(-7000, -1300, 16000, 2400), palette[0])
+        far_art.draw_rect(Rect2(-7000, 180, 16000, 850), palette[1])
+        var sun_center := Vector2(690, 118)
+        far_art.draw_circle(sun_center, 58, Color(palette[2], 0.10))
+        far_art.draw_circle(sun_center, 43, Color(palette[2], 0.22))
+        far_art.draw_circle(sun_center, 29, palette[2])
+        far_art.draw_circle(sun_center + Vector2(-9, -9), 8, Color(1, 1, 1, 0.35))
+        # Tiny stars / distant birds create depth without visual noise.
+        for i in range(-24, 70):
+            var sx := float(i) * 205.0 + float(posmod(i * 31, 83))
+            var sy := 45.0 + float(posmod(i * 47, 145))
+            if posmod(i, 3) == 0:
+                far_art.draw_circle(Vector2(sx, sy), 1.8, Color(1, 1, 1, 0.42))
+            elif posmod(i, 3) == 1:
+                far_art.draw_line(Vector2(sx, sy), Vector2(sx + 8, sy - 3), Color(1, 1, 1, 0.34), 1.5)
+        for i in range(-18, 35):
+            var x := float(i) * 510.0
+            var peak := 230.0 + float(posmod(i * 7, 4)) * 48.0
+            var mountain := Color("#8297a2").lerp(palette[1], 0.42)
             far_art.draw_colored_polygon(PackedVector2Array([
-                Vector2(x, 500), Vector2(x + 250, peak), Vector2(x + 520, 500)
-            ]), Color("#8aa9a0"))
+                Vector2(x - 30, 510), Vector2(x + 190, peak + 40),
+                Vector2(x + 280, peak), Vector2(x + 370, peak + 70),
+                Vector2(x + 520, 510)
+            ]), mountain)
+            far_art.draw_colored_polygon(PackedVector2Array([
+                Vector2(x + 230, peak + 58), Vector2(x + 280, peak),
+                Vector2(x + 330, peak + 56), Vector2(x + 300, peak + 47),
+                Vector2(x + 280, peak + 61)
+            ]), Color("#e5e8e2", 0.72) if world_index == 3 or world_index == 9 else Color("#f5d6b0", 0.22))
     )
     far_layer.add_child(far_art)
 
     var mid_layer := ParallaxLayer.new()
-    mid_layer.motion_scale = Vector2(0.34, 0.34)
+    mid_layer.motion_scale = Vector2(0.30, 0.30)
     parallax.add_child(mid_layer)
     var mid_art := Node2D.new()
     mid_art.draw.connect(func():
-        for i in range(-15, 35):
-            var x := float(i) * 300.0
-            var trunk_color := Color("#4b5148") if world_index % 4 != 3 else Color("#4b5870")
-            var crown_color: Color = world_theme_colors[mini(world_index, world_theme_colors.size() - 1)]
-            mid_art.draw_rect(Rect2(x + 45, 350, 42, 155), trunk_color)
-            mid_art.draw_rect(Rect2(x + 12, 290, 108, 90), crown_color)
-            mid_art.draw_rect(Rect2(x + 28, 255, 76, 80), crown_color.lightened(0.12))
-            if world_index == 2:
+        for i in range(-22, 42):
+            var x := float(i) * 305.0
+            var trunk := Color("#514b48") if world_index % 4 != 3 else Color("#46536d")
+            var leaf := world_theme_colors[mini(world_index, world_theme_colors.size() - 1)]
+            # Layered tree crowns with shaded undersides and highlights.
+            mid_art.draw_rect(Rect2(x + 49, 340, 26, 170), trunk)
+            mid_art.draw_rect(Rect2(x + 39, 365, 46, 105), trunk.darkened(0.12))
+            mid_art.draw_circle(Vector2(x + 60, 315), 66, leaf.darkened(0.24))
+            mid_art.draw_circle(Vector2(x + 28, 332), 39, leaf)
+            mid_art.draw_circle(Vector2(x + 89, 332), 43, leaf.lightened(0.08))
+            mid_art.draw_circle(Vector2(x + 59, 275), 43, leaf.lightened(0.16))
+            mid_art.draw_circle(Vector2(x + 43, 286), 11, Color(1, 1, 1, 0.12))
+            mid_art.draw_circle(Vector2(x + 77, 318), 8, Color(0.04, 0.08, 0.08, 0.10))
+            if world_index == 2 or world_index == 4:
                 mid_art.draw_rect(Rect2(x + 8, 405, 112, 12), Color("#b68a53"))
                 mid_art.draw_rect(Rect2(x + 22, 380, 16, 28), Color("#d1b078"))
-            elif world_index == 3:
-                mid_art.draw_colored_polygon(PackedVector2Array([Vector2(x+20,410),Vector2(x+55,300),Vector2(x+90,410)]), Color("#76c9e8",0.7))
+                mid_art.draw_circle(Vector2(x + 28, 376), 8, Color("#f5c46b", 0.7))
+            elif world_index == 3 or world_index == 9:
+                mid_art.draw_colored_polygon(PackedVector2Array([
+                    Vector2(x + 20, 410), Vector2(x + 55, 280), Vector2(x + 90, 410)
+                ]), Color("#76c9e8", 0.58))
+                mid_art.draw_line(Vector2(x + 55, 292), Vector2(x + 55, 408), Color("#e4f6ff", 0.42), 3.0)
     )
     mid_layer.add_child(mid_art)
 
     var near_layer := ParallaxLayer.new()
-    near_layer.motion_scale = Vector2(0.68, 0.68)
+    near_layer.motion_scale = Vector2(0.62, 0.62)
     parallax.add_child(near_layer)
     var near_art := Node2D.new()
     near_art.draw.connect(func():
-        for i in range(-20, 45):
-            var x := float(i) * 190.0
-            near_art.draw_rect(Rect2(x, 465, 18, 35), Color("#4d8d50"))
-            near_art.draw_rect(Rect2(x + 18, 478, 12, 22), Color("#6aa85b"))
+        for i in range(-35, 75):
+            var x := float(i) * 170.0
+            var grass := Color("#4d8d50") if world_index % 3 != 2 else Color("#6f789c")
+            near_art.draw_rect(Rect2(x, 465, 12, 35), grass)
+            near_art.draw_rect(Rect2(x + 12, 478, 10, 22), grass.lightened(0.16))
+            near_art.draw_line(Vector2(x + 4, 475), Vector2(x - 5, 463), grass.lightened(0.28), 2.0)
+            near_art.draw_line(Vector2(x + 16, 486), Vector2(x + 23, 474), grass.lightened(0.2), 2.0)
+            if posmod(i, 7) == 0:
+                near_art.draw_circle(Vector2(x + 8, 458), 3.0, Color("#f4d28b", 0.75))
     )
     near_layer.add_child(near_art)
 
