@@ -35,6 +35,7 @@ var is_dying := false
 var death_timer := 0.0
 var death_phase := 0
 var death_by_fall := false
+var landing_time := 0.0
 
 func _ready() -> void:
     collision_layer = 1
@@ -98,6 +99,8 @@ func _physics_process(delta: float) -> void:
             set_physics_process(false)
             death_animation_finished.emit()
         return
+    landing_time = maxf(0.0, landing_time - delta)
+    var grounded_before := is_on_floor()
     invulnerability_time = maxf(0.0, invulnerability_time - delta)
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
     arrow_cooldown = maxf(0.0, arrow_cooldown - delta)
@@ -129,6 +132,8 @@ func _physics_process(delta: float) -> void:
     attack_area.position.x = 27.0 * facing
     var was_falling := velocity.y > 0.0
     move_and_slide()
+    if not grounded_before and is_on_floor():
+        landing_time = 0.18
     if was_falling:
         for collision_index in range(get_slide_collision_count()):
             var hit := get_slide_collision(collision_index).get_collider()
@@ -254,9 +259,15 @@ func _draw() -> void:
     if invulnerability_time > 0.0 and int(animation_clock * 12.0) % 2 == 0:
         return
 
-    var run_phase := sin(animation_clock * 13.0) if absf(velocity.x) > 25.0 and is_on_floor() else 0.0
-    var bob := absf(run_phase) * 1.8
-    var leg_swing := run_phase * 5.0
+    var running := absf(velocity.x) > 25.0 and is_on_floor()
+    var run_phase := sin(animation_clock * 13.0) if running else 0.0
+    var airborne := not is_on_floor()
+    var bob := absf(run_phase) * 1.8 + (sin(animation_clock * 4.0) * 0.8 if not running and not airborne else 0.0)
+    var leg_swing := run_phase * 6.5
+    if airborne:
+        leg_swing = -3.0 if velocity.y < 0.0 else 4.0
+    if landing_time > 0.0:
+        bob -= (landing_time / 0.18) * 2.5
     var cloak := Color("#31558f")
     var cloak_light := Color("#527bc0")
     var skin := Color("#f0b879")
@@ -265,6 +276,12 @@ func _draw() -> void:
     # Ground shadow and soft aura make the hero readable against detailed scenery.
     draw_ellipse(Vector2(0, 24), Vector2(14, 4), Color(0.025, 0.035, 0.06, 0.28))
     draw_circle(Vector2(0, -5 - bob), 19, Color(0.35, 0.72, 1.0, 0.07))
+    if airborne:
+        draw_line(Vector2(-17, 1), Vector2(-22, 8), Color(0.75, 0.88, 1.0, 0.28), 2.0)
+        draw_line(Vector2(17, 1), Vector2(22, 8), Color(0.75, 0.88, 1.0, 0.28), 2.0)
+    if landing_time > 0.0:
+        var impact := 1.0 - landing_time / 0.18
+        draw_arc(Vector2(0, 23), 9.0 + impact * 14.0, 0.0, TAU, 24, Color(0.78, 0.9, 1.0, (1.0 - impact) * 0.48), 2.0)
     # Boots and articulated legs.
     draw_rect(Rect2(-10 + leg_swing, 12 - bob, 8, 10), Color("#263b68"))
     draw_rect(Rect2(2 - leg_swing, 12 - bob, 8, 10), Color("#263b68"))
@@ -287,7 +304,7 @@ func _draw() -> void:
     draw_rect(Rect2(-2, 6 - bob, 4, 5), Color("#f2d18a"))
     draw_line(Vector2(-8, -1 - bob), Vector2(-4, 8 - bob), Color("#9fc1e8"), 2.0)
     # Arms, gloves and expressive face.
-    var arm_y := -1.0 - bob + (sin(animation_clock * 13.0) * 3.0 if absf(velocity.x) > 25.0 else 0.0)
+    var arm_y := -1.0 - bob + (sin(animation_clock * 13.0) * 3.0 if running else (-3.0 if airborne and velocity.y < 0.0 else 2.0 if airborne else 0.0))
     draw_rect(Rect2(-15, arm_y, 5, 12), cloak)
     draw_rect(Rect2(10, arm_y, 5, 12), cloak)
     draw_rect(Rect2(-16, arm_y + 9, 6, 5), skin)
