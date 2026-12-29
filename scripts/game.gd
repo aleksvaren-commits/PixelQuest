@@ -421,6 +421,7 @@ func _load_world(index: int) -> void:
 
     var world: Dictionary = worlds[world_index]
     _draw_background()
+    _create_world_landmarks()
 
     for item in world["platforms"]:
         _create_platform(Vector2(item[0], item[1]), Vector2(item[2], item[3]))
@@ -600,6 +601,91 @@ func _draw_background() -> void:
                 near_art.draw_circle(Vector2(x + 123, 487), 1.5, Color("#fff1d2"))
     )
     near_layer.add_child(near_art)
+
+func _create_world_landmarks() -> void:
+    # Large, readable voxel silhouettes give each world its own identity.
+    # They are decorative only and never participate in collision.
+    var landmarks := Node2D.new()
+    landmarks.name = "VoxelWorldLandmarks"
+    landmarks.z_index = -1
+    landmarks.draw.connect(func():
+        var positions := [430.0, 980.0, 1540.0, 2110.0, 2700.0, 3260.0]
+        var foliage: Color = world_theme_colors[mini(world_index, world_theme_colors.size() - 1)]
+        for i in range(positions.size()):
+            var x: float = positions[i]
+            var base_y := 474.0 + float(posmod(i * 17 + world_index * 9, 3)) * 9.0
+            if world_index == 2 or world_index == 10:
+                # Ancient ruins: chipped sandstone pillars and a broken lintel.
+                var stone := Color("#b8875a") if world_index == 2 else Color("#5d887d")
+                landmarks.draw_rect(Rect2(x, base_y - 112, 22, 112), stone.darkened(0.12))
+                landmarks.draw_rect(Rect2(x + 5, base_y - 118, 34, 12), stone.lightened(0.2))
+                landmarks.draw_rect(Rect2(x + 12, base_y - 86, 5, 65), stone.lightened(0.18))
+                landmarks.draw_rect(Rect2(x + 48, base_y - 91, 18, 91), stone)
+                landmarks.draw_rect(Rect2(x + 43, base_y - 98, 28, 10), stone.lightened(0.18))
+                landmarks.draw_rect(Rect2(x + 18, base_y - 110, 30, 8), stone.darkened(0.08))
+                landmarks.draw_rect(Rect2(x + 24, base_y - 72, 4, 4), Color("#f6d58a", 0.8))
+            elif world_index == 3 or world_index == 9:
+                # Crystal caverns and frost pass: luminous, faceted crystal clusters.
+                var crystal := Color("#75d7ec") if world_index == 3 else Color("#b9e8ff")
+                landmarks.draw_colored_polygon(PackedVector2Array([
+                    Vector2(x, base_y), Vector2(x + 12, base_y - 76),
+                    Vector2(x + 27, base_y - 118), Vector2(x + 43, base_y - 70),
+                    Vector2(x + 50, base_y)
+                ]), crystal.darkened(0.12))
+                landmarks.draw_colored_polygon(PackedVector2Array([
+                    Vector2(x + 27, base_y - 118), Vector2(x + 27, base_y - 12),
+                    Vector2(x + 12, base_y - 76)
+                ]), crystal.lightened(0.2))
+                landmarks.draw_colored_polygon(PackedVector2Array([
+                    Vector2(x + 53, base_y), Vector2(x + 64, base_y - 48),
+                    Vector2(x + 77, base_y - 78), Vector2(x + 89, base_y)
+                ]), crystal.darkened(0.08))
+                landmarks.draw_line(Vector2(x + 27, base_y - 103), Vector2(x + 27, base_y - 28), Color(1, 1, 1, 0.5), 2.0)
+            elif world_index == 5 or world_index == 6:
+                # Clockwork keep and foundry: chunky gears, pipes and warm windows.
+                var metal := Color("#687d8c")
+                landmarks.draw_rect(Rect2(x + 8, base_y - 96, 12, 96), metal)
+                landmarks.draw_rect(Rect2(x + 2, base_y - 102, 24, 10), metal.lightened(0.2))
+                landmarks.draw_circle(Vector2(x + 58, base_y - 58), 29, Color("#354c5b"))
+                landmarks.draw_circle(Vector2(x + 58, base_y - 58), 18, Color("#d39a4e"))
+                landmarks.draw_circle(Vector2(x + 58, base_y - 58), 8, Color("#f6d47d"))
+                for tooth in range(8):
+                    var angle := TAU * float(tooth) / 8.0
+                    var tip := Vector2(x + 58, base_y - 58) + Vector2(cos(angle), sin(angle)) * 34.0
+                    landmarks.draw_rect(Rect2(tip - Vector2(4, 4), Vector2(8, 8)), metal.lightened(0.15))
+                landmarks.draw_rect(Rect2(x + 91, base_y - 42, 18, 42), Color("#a65d3e"))
+                landmarks.draw_rect(Rect2(x + 95, base_y - 36, 10, 22), Color("#ffc66b"))
+            elif world_index == 7:
+                # Sky bridges: floating stone islands with bright pennants.
+                landmarks.draw_colored_polygon(PackedVector2Array([
+                    Vector2(x, base_y - 12), Vector2(x + 18, base_y - 27),
+                    Vector2(x + 82, base_y - 27), Vector2(x + 100, base_y - 12),
+                    Vector2(x + 84, base_y), Vector2(x + 16, base_y)
+                ]), Color("#8d9d9c"))
+                landmarks.draw_colored_polygon(PackedVector2Array([
+                    Vector2(x + 18, base_y - 27), Vector2(x + 82, base_y - 27),
+                    Vector2(x + 72, base_y - 38), Vector2(x + 29, base_y - 38)
+                ]), Color("#7dbb77"))
+                landmarks.draw_line(Vector2(x + 52, base_y - 38), Vector2(x + 52, base_y - 104), Color("#765b49"), 4.0)
+                landmarks.draw_colored_polygon(PackedVector2Array([
+                    Vector2(x + 54, base_y - 101), Vector2(x + 88, base_y - 91),
+                    Vector2(x + 54, base_y - 78)
+                ]), Color("#f0c66c"))
+            else:
+                # Bright woodland and marsh: layered cubic trees with luminous leaves.
+                var trunk := Color("#76533b")
+                landmarks.draw_rect(Rect2(x + 27, base_y - 78, 18, 78), trunk)
+                landmarks.draw_rect(Rect2(x + 33, base_y - 71, 5, 58), trunk.lightened(0.18))
+                landmarks.draw_rect(Rect2(x + 5, base_y - 91, 62, 24), foliage.darkened(0.08))
+                landmarks.draw_rect(Rect2(x + 14, base_y - 112, 47, 28), foliage)
+                landmarks.draw_rect(Rect2(x + 25, base_y - 130, 25, 24), foliage.lightened(0.16))
+                landmarks.draw_rect(Rect2(x + 19, base_y - 102, 8, 7), Color(1, 1, 1, 0.22))
+                landmarks.draw_rect(Rect2(x + 55, base_y - 84, 7, 7), foliage.darkened(0.18))
+                if world_index == 4:
+                    landmarks.draw_circle(Vector2(x + 35, base_y - 52), 7, Color("#8ec9a2", 0.55))
+                    landmarks.draw_circle(Vector2(x + 35, base_y - 52), 3, Color("#d9f5c2", 0.8))
+    )
+    add_child(landmarks)
 
 func _create_platform(position_value: Vector2, size_value: Vector2) -> void:
     var body := StaticBody2D.new()
