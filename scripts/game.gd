@@ -580,6 +580,24 @@ func _draw_background() -> void:
             near_art.draw_line(Vector2(x + 16, 486), Vector2(x + 23, 474), grass.lightened(0.2), 2.0)
             if posmod(i, 7) == 0:
                 near_art.draw_circle(Vector2(x + 8, 458), 3.0, Color("#f4d28b", 0.75))
+            # Foreground stones, flowers and mushrooms add a handcrafted world feel.
+            if posmod(i, 5) == 0:
+                var stone := Color("#65747a") if world_index % 3 != 1 else Color("#8b6c62")
+                near_art.draw_colored_polygon(PackedVector2Array([
+                    Vector2(x + 34, 499), Vector2(x + 38, 486), Vector2(x + 49, 480),
+                    Vector2(x + 62, 486), Vector2(x + 67, 499)
+                ]), stone)
+                near_art.draw_line(Vector2(x + 43, 489), Vector2(x + 52, 485), stone.lightened(0.32), 2.0)
+            if posmod(i, 9) == 0:
+                var flower_color := Color("#f3c86b") if world_index % 2 == 0 else Color("#e9a6d0")
+                near_art.draw_line(Vector2(x + 95, 499), Vector2(x + 95, 482), Color("#5c9854"), 2.0)
+                near_art.draw_circle(Vector2(x + 95, 480), 4.0, flower_color)
+                near_art.draw_circle(Vector2(x + 91, 480), 2.0, Color("#fff0c4"))
+            if posmod(i, 11) == 0:
+                var cap := Color("#d96f58") if world_index % 2 == 0 else Color("#8f79c7")
+                near_art.draw_rect(Rect2(x + 125, 489, 3, 10), Color("#e2d6b7"))
+                near_art.draw_arc(Vector2(x + 126, 490), 8.0, PI, TAU, 12, cap, 4.0)
+                near_art.draw_circle(Vector2(x + 123, 487), 1.5, Color("#fff1d2"))
     )
     near_layer.add_child(near_art)
 
@@ -616,6 +634,15 @@ func _create_platform(position_value: Vector2, size_value: Vector2) -> void:
     var top_colors: Array[Color] = [Color("#58a65a"),Color("#b16b4d"),Color("#8980a8"),Color("#6c9ac4"),Color("#d18a42"),Color("#5aa7a0"),Color("#a58ac7"),Color("#8baa55"),Color("#bd7892"),Color("#83a4bc")]
     grass.color = top_colors[mini(world_index, top_colors.size() - 1)]
     body.add_child(grass)
+    var top_glint := Polygon2D.new()
+    top_glint.polygon = PackedVector2Array([
+        Vector2(-size_value.x / 2, -size_value.y / 2),
+        Vector2(size_value.x / 2, -size_value.y / 2),
+        Vector2(size_value.x / 2, -size_value.y / 2 + 3),
+        Vector2(-size_value.x / 2, -size_value.y / 2 + 3)
+    ])
+    top_glint.color = Color(1.0, 0.96, 0.72, 0.38)
+    body.add_child(top_glint)
 
     var surface_details := Node2D.new()
     surface_details.draw.connect(func():
@@ -626,6 +653,8 @@ func _create_platform(position_value: Vector2, size_value: Vector2) -> void:
             surface_details.draw_rect(Rect2(dx, dy, 24, 5), Color("#684735"))
             if block_index % 3 == 0:
                 surface_details.draw_rect(Rect2(dx + 8, -size_value.y * 0.5 + 10, 5, 4), Color("#8bc46a"))
+            if block_index % 2 == 0:
+                surface_details.draw_line(Vector2(dx + 2, size_value.y * 0.5 - 8), Vector2(dx + 18, size_value.y * 0.5 - 8), Color(0.96, 0.79, 0.55, 0.16), 1.0)
     )
     body.add_child(surface_details)
     add_child(body)

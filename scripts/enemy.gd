@@ -211,7 +211,9 @@ func take_damage(amount: int, knockback_direction: float = 1.0) -> void:
 
 func _draw() -> void:
     var tint := Color("#ff9a9a") if hurt_flash > 0.0 else Color.WHITE
-    var bob := sin(animation_clock * 5.2) * 1.5
+    var moving := absf(velocity.x) > 12.0
+    var gait := sin(animation_clock * 10.0) * (3.0 if moving else 0.7)
+    var bob := sin(animation_clock * 5.2) * 1.5 + (absf(gait) * 0.25 if moving else 0.0)
     draw_ellipse(Vector2(0, 15), Vector2(16, 4), Color(0.02, 0.025, 0.04, 0.25))
     if enemy_kind == "zombie":
         # Heavy undead: broad shoulders and a forward-leaning silhouette while charging.
@@ -228,10 +230,14 @@ func _draw() -> void:
         draw_rect(Rect2(-7 + lean, -9 + bob, 2, 3), Color("#e15c46"))
         draw_rect(Rect2(5 + lean, -9 + bob, 2, 3), Color("#e15c46"))
         draw_rect(Rect2(-4 + lean, -2 + bob, 9, 3), Color("#29352d"))
-        draw_line(Vector2(-10 + lean, 0 + bob), Vector2(-17 + lean, 8 + bob), Color("#6fa45e"), 5.0)
-        draw_line(Vector2(10 + lean, 0 + bob), Vector2(17 + lean, 8 + bob), Color("#6fa45e"), 5.0)
-        draw_rect(Rect2(-11 + lean, 9, 9, 7), Color("#344b6c"))
-        draw_rect(Rect2(2 + lean, 9, 9, 7), Color("#344b6c"))
+        draw_line(Vector2(-10 + lean, 0 + bob), Vector2(-17 - gait + lean, 8 + bob), Color("#6fa45e"), 5.0)
+        draw_line(Vector2(10 + lean, 0 + bob), Vector2(17 + gait + lean, 8 + bob), Color("#6fa45e"), 5.0)
+        draw_line(Vector2(-6 + lean, 8 + bob), Vector2(-7 + gait + lean, 17), Color("#416b4b"), 5.0)
+        draw_line(Vector2(6 + lean, 8 + bob), Vector2(7 - gait + lean, 17), Color("#416b4b"), 5.0)
+        draw_rect(Rect2(-11 + gait + lean, 14, 10, 5), Color("#344b6c"))
+        draw_rect(Rect2(2 - gait + lean, 14, 10, 5), Color("#344b6c"))
+        draw_rect(Rect2(-11 + lean, 9, 9, 3), Color("#547c9a"))
+        draw_rect(Rect2(2 + lean, 9, 9, 3), Color("#547c9a"))
         draw_rect(Rect2(-11 + lean, 11, 5, 2), Color("#b28a52"))
         draw_rect(Rect2(4 + lean, 11, 5, 2), Color("#b28a52"))
         if windup_time > 0.0:
@@ -250,8 +256,10 @@ func _draw() -> void:
             draw_arc(Vector2(0, 2 + rib * 3), 7.0, 0.15, PI - 0.15, 10, Color("#8f8a7e"), 2.0)
         draw_line(Vector2(-7, 0), Vector2(-14, 9), Color("#e7dfc9"), 4.0)
         draw_line(Vector2(7, 0), Vector2(14, 9), Color("#e7dfc9"), 4.0)
-        draw_line(Vector2(-4, 12), Vector2(-7, 19), Color("#e7dfc9"), 4.0)
-        draw_line(Vector2(4, 12), Vector2(7, 19), Color("#e7dfc9"), 4.0)
+        draw_line(Vector2(-4, 12), Vector2(-7 + gait, 20), Color("#e7dfc9"), 4.0)
+        draw_line(Vector2(4, 12), Vector2(7 - gait, 20), Color("#e7dfc9"), 4.0)
+        draw_circle(Vector2(-7 + gait, 20), 2.5, Color("#fff1d2"))
+        draw_circle(Vector2(7 - gait, 20), 2.5, Color("#fff1d2"))
         draw_line(Vector2(10.0 * direction, -2), Vector2(19.0 * direction, 8), Color("#9c7547"), 3.0)
         draw_arc(Vector2(19.0 * direction, 1), 8.0, -PI * 0.65, PI * 0.65, 16, Color("#d7d0bc"), 2.0)
         if attack_cooldown > 1.45:
