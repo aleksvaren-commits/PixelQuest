@@ -18,9 +18,14 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
     var bob := sin(clock * 4.0) * 3.0
-    draw_circle(Vector2(0, bob), 11.0, Color("#d88a26"))
-    draw_circle(Vector2(0, bob), 8.0, Color("#ffd45c"))
-    draw_rect(Rect2(-2, bob - 5, 4, 10), Color("#fff1a8"))
+    var pulse := 1.0 + sin(clock * 5.5) * 0.08
+    draw_circle(Vector2(0, bob), 17.0 * pulse, Color(1.0, 0.78, 0.25, 0.12))
+    draw_circle(Vector2(0, bob), 12.0, Color("#9b5b24"))
+    draw_circle(Vector2(0, bob), 9.5, Color("#f6b936"))
+    draw_circle(Vector2(0, bob), 7.0, Color("#ffdf72"))
+    draw_rect(Rect2(-2, bob - 6, 4, 12), Color("#fff4b5"))
+    draw_rect(Rect2(-5, bob - 3, 2, 6), Color("#fff4b5"))
+    draw_circle(Vector2(-4, bob - 5), 2.0, Color(1, 1, 1, 0.8))
 
 func _on_body_entered(body: Node2D) -> void:
     if body.is_in_group("player"):
