@@ -20,6 +20,13 @@ var attack_cooldown := 0.0
 var knockback_time := 0.0
 var knockback_velocity := Vector2.ZERO
 
+# Role-specific movement states.
+var leap_cooldown := 0.0
+var windup_time := 0.0
+var dash_time := 0.0
+var dash_velocity := Vector2.ZERO
+var animation_clock := 0.0
+
 func _ready() -> void:
     origin_x = global_position.x
     collision_layer = 2
@@ -40,7 +47,7 @@ func configure(kind: String) -> void:
             move_speed = 88.0
         "skeleton":
             max_health = 2
-            move_speed = 38.0
+            move_speed = 42.0
         _:
             max_health = 2
             move_speed = 72.0
@@ -48,15 +55,23 @@ func configure(kind: String) -> void:
     queue_redraw()
 
 func _physics_process(delta: float) -> void:
+    animation_clock += delta
     hurt_flash = maxf(0.0, hurt_flash - delta)
     knockback_time = maxf(0.0, knockback_time - delta)
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
+    leap_cooldown = maxf(0.0, leap_cooldown - delta)
 
     var player := get_tree().get_first_node_in_group("player") as Node2D
     if knockback_time > 0.0:
-        velocity.x = knockback_velocity.x
-        velocity.y = knockback_velocity.y
+        velocity = knockback_velocity
         knockback_velocity.x = move_toward(knockback_velocity.x, 0.0, 620.0 * delta)
+    elif windup_time > 0.0:
+        windup_time = maxf(0.0, windup_time - delta)
+        velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
+    elif dash_time > 0.0:
+        dash_time = maxf(0.0, dash_time - delta)
+        velocity = dash_velocity
+        dash_velocity.x = move_toward(dash_velocity.x, 0.0, 260.0 * delta)
     else:
         match enemy_kind:
             "zombie":
@@ -64,7 +79,7 @@ func _physics_process(delta: float) -> void:
             "skeleton":
                 _update_skeleton(player)
             _:
-                _update_patrol()
+                _update_slime(player, delta)
 
     velocity.y += GRAVITY * delta
     move_and_slide()
@@ -118,22 +133,51 @@ func _has_ground_ahead(move_direction: float) -> bool:
     var hit := get_world_2d().direct_space_state.intersect_ray(query)
     return not hit.is_empty()
 
+func _update_slime(player: Node2D, delta: float) -> void:
+    if is_instance_valid(player):
+        var offset := player.global_position - global_position
+        if absf(offset.x) < 185.0 and absf(offset.y) < 105.0:
+            if is_on_floor() and leap_cooldown <= 0.0:
+                direction = signf(offset.x) if not is_zero_approx(offset.x) else direction
+                velocity.x = direction * 175.0
+                velocity.y = -455.0
+                leap_cooldown = 1.65
+                return
+            if not is_on_floor():
+                # Keep the leap moving through its arc instead of snapping back to patrol speed.
+                velocity.x = move_toward(velocity.x, direction * 175.0, 100.0 * delta)
+                return
+    _update_patrol()
+
 func _update_zombie(player: Node2D) -> void:
     if is_instance_valid(player):
         var offset := player.global_position - global_position
-        if absf(offset.x) < 250.0 and absf(offset.y) < 125.0:
+        if absf(offset.x) < 285.0 and absf(offset.y) < 135.0:
             direction = signf(offset.x) if not is_zero_approx(offset.x) else direction
-            _move_with_edge_guard(direction * move_speed * 1.35, false)
+            if absf(offset.x) < 112.0 and attack_cooldown <= 0.0 and is_on_floor():
+                # A short pause gives the player a readable warning before the charge.
+                windup_time = 0.24
+                dash_time = 0.34
+                dash_velocity = Vector2(direction * 285.0, -95.0)
+                attack_cooldown = 1.9
+                velocity.x = 0.0
+                return
+            _move_with_edge_guard(direction * move_speed * 1.28, true)
             return
     _update_patrol()
 
 func _update_skeleton(player: Node2D) -> void:
     if is_instance_valid(player):
         var offset := player.global_position - global_position
-        if absf(offset.x) <= 430.0 and absf(offset.y) <= 155.0:
-            velocity.x = move_toward(velocity.x, 0.0, move_speed * 5.0)
-            if attack_cooldown <= 0.0:
-                _shoot_at_player(player)
+        if absf(offset.x) <= 460.0 and absf(offset.y) <= 165.0:
+            direction = signf(offset.x) if not is_zero_approx(offset.x) else direction
+            if absf(offset.x) < 165.0:
+                # Archer tries to keep space instead of walking into melee range.
+                _move_with_edge_guard(-direction * move_speed * 1.35, true)
+            else:
+                velocity.x = move_toward(velocity.x, 0.0, move_speed * 7.0)
+                if attack_cooldown <= 0.0:
+                    _shoot_at_player(player)
             return
     _update_patrol()
 
@@ -168,30 +212,33 @@ func take_damage(amount: int, knockback_direction: float = 1.0) -> void:
 
 func _draw() -> void:
     var tint := Color("#ff9a9a") if hurt_flash > 0.0 else Color.WHITE
-    var bob := sin(Time.get_ticks_msec() * 0.009) * 1.5
+    var bob := sin(animation_clock * 5.2) * 1.5
     draw_ellipse(Vector2(0, 15), Vector2(16, 4), Color(0.02, 0.025, 0.04, 0.25))
     if enemy_kind == "zombie":
-        # Ragged undead with stitched coat, mossy skin and glowing eyes.
-        draw_rect(Rect2(-13, -8 + bob, 26, 21), Color("#263e35") * tint)
-        draw_rect(Rect2(-11, -9 + bob, 18, 19), Color("#6fa45e") * tint)
-        draw_rect(Rect2(7, -9 + bob, 4, 19), Color("#416b4b") * tint)
-        draw_rect(Rect2(-11, -9 + bob, 18, 4), Color("#91bd70") * tint)
-        draw_rect(Rect2(-10, -15 + bob, 20, 14), Color("#6fa45e") * tint)
-        draw_rect(Rect2(-13, -17 + bob, 9, 6), Color("#416b4b") * tint)
-        draw_rect(Rect2(4, -17 + bob, 9, 6), Color("#416b4b") * tint)
-        draw_rect(Rect2(-8, -10 + bob, 5, 4), Color("#f4e8bd"))
-        draw_rect(Rect2(4, -10 + bob, 5, 4), Color("#f4e8bd"))
-        draw_rect(Rect2(-7, -9 + bob, 2, 3), Color("#e15c46"))
-        draw_rect(Rect2(5, -9 + bob, 2, 3), Color("#e15c46"))
-        draw_rect(Rect2(-4, -2 + bob, 9, 3), Color("#29352d"))
-        draw_line(Vector2(-10, 0 + bob), Vector2(-17, 8 + bob), Color("#6fa45e"), 5.0)
-        draw_line(Vector2(10, 0 + bob), Vector2(17, 8 + bob), Color("#6fa45e"), 5.0)
-        draw_rect(Rect2(-11, 9, 9, 7), Color("#344b6c"))
-        draw_rect(Rect2(2, 9, 9, 7), Color("#344b6c"))
-        draw_rect(Rect2(-11, 11, 5, 2), Color("#b28a52"))
-        draw_rect(Rect2(4, 11, 5, 2), Color("#b28a52"))
+        # Heavy undead: broad shoulders and a forward-leaning silhouette while charging.
+        var lean := -direction * 2.0 if dash_time > 0.0 else 0.0
+        draw_rect(Rect2(-13 + lean, -8 + bob, 26, 21), Color("#263e35") * tint)
+        draw_rect(Rect2(-11 + lean, -9 + bob, 18, 19), Color("#6fa45e") * tint)
+        draw_rect(Rect2(7 + lean, -9 + bob, 4, 19), Color("#416b4b") * tint)
+        draw_rect(Rect2(-11 + lean, -9 + bob, 18, 4), Color("#91bd70") * tint)
+        draw_rect(Rect2(-10 + lean, -15 + bob, 20, 14), Color("#6fa45e") * tint)
+        draw_rect(Rect2(-13 + lean, -17 + bob, 9, 6), Color("#416b4b") * tint)
+        draw_rect(Rect2(4 + lean, -17 + bob, 9, 6), Color("#416b4b") * tint)
+        draw_rect(Rect2(-8 + lean, -10 + bob, 5, 4), Color("#f4e8bd"))
+        draw_rect(Rect2(4 + lean, -10 + bob, 5, 4), Color("#f4e8bd"))
+        draw_rect(Rect2(-7 + lean, -9 + bob, 2, 3), Color("#e15c46"))
+        draw_rect(Rect2(5 + lean, -9 + bob, 2, 3), Color("#e15c46"))
+        draw_rect(Rect2(-4 + lean, -2 + bob, 9, 3), Color("#29352d"))
+        draw_line(Vector2(-10 + lean, 0 + bob), Vector2(-17 + lean, 8 + bob), Color("#6fa45e"), 5.0)
+        draw_line(Vector2(10 + lean, 0 + bob), Vector2(17 + lean, 8 + bob), Color("#6fa45e"), 5.0)
+        draw_rect(Rect2(-11 + lean, 9, 9, 7), Color("#344b6c"))
+        draw_rect(Rect2(2 + lean, 9, 9, 7), Color("#344b6c"))
+        draw_rect(Rect2(-11 + lean, 11, 5, 2), Color("#b28a52"))
+        draw_rect(Rect2(4 + lean, 11, 5, 2), Color("#b28a52"))
+        if windup_time > 0.0:
+            draw_arc(Vector2(0, -25), 8.0 + sin(animation_clock * 24.0) * 2.0, 0.0, TAU, 20, Color("#ffd36a"), 2.5)
     elif enemy_kind == "skeleton":
-        # Bone plates, rib cage, skull and a little rusty weapon.
+        # Archer: pale bone frame, narrow body and visible bow.
         draw_rect(Rect2(-11, -15 + bob, 22, 16), Color("#8c887c") * tint)
         draw_rect(Rect2(-10, -16 + bob, 17, 15), Color("#e8e1ca") * tint)
         draw_rect(Rect2(7, -15 + bob, 4, 14), Color("#b5ae9b") * tint)
@@ -207,18 +254,26 @@ func _draw() -> void:
         draw_line(Vector2(-4, 12), Vector2(-7, 19), Color("#e7dfc9"), 4.0)
         draw_line(Vector2(4, 12), Vector2(7, 19), Color("#e7dfc9"), 4.0)
         draw_line(Vector2(10.0 * direction, -2), Vector2(19.0 * direction, 8), Color("#9c7547"), 3.0)
-        draw_line(Vector2(17.0 * direction, 5), Vector2(20.0 * direction, 1), Color("#d7d0bc"), 2.0)
+        draw_arc(Vector2(19.0 * direction, 1), 8.0, -PI * 0.65, PI * 0.65, 16, Color("#d7d0bc"), 2.0)
+        if attack_cooldown > 1.45:
+            draw_line(Vector2(15.0 * direction, -5), Vector2(25.0 * direction, -5), Color("#bcecff"), 2.0)
     else:
-        # Slime body with translucent layered gel, inner core and tiny highlights.
-        draw_ellipse(Vector2(0, 1 + bob), Vector2(15, 12), Color("#593747") * tint)
-        draw_ellipse(Vector2(0, -1 + bob), Vector2(12, 10), Color("#a95a69") * tint)
-        draw_ellipse(Vector2(-3, -5 + bob), Vector2(7, 4), Color("#e99a9d") * tint)
-        draw_rect(Rect2(-9, -3 + bob, 5, 5), Color("#fff1d2"))
-        draw_rect(Rect2(4, -3 + bob, 5, 5), Color("#fff1d2"))
-        draw_rect(Rect2(-7, -2 + bob, 2, 3), Color("#292638"))
-        draw_rect(Rect2(6, -2 + bob, 2, 3), Color("#292638"))
-        draw_arc(Vector2(0, 3 + bob), 5.0, 0.2, PI - 0.2, 10, Color("#542d42"), 1.5)
-        draw_circle(Vector2(-5, -7 + bob), 2.0, Color(1, 1, 1, 0.7))
+        # Slime compresses before a leap and stretches into the jump.
+        var stretch := 1.0
+        if not is_on_floor() and absf(velocity.y) > 100.0:
+            stretch = 1.22
+        var squash := 0.82 if leap_cooldown > 1.35 and is_on_floor() else 1.0
+        draw_set_transform(Vector2(0, bob), 0.0, Vector2(1.0 / squash, stretch * squash))
+        draw_ellipse(Vector2(0, 1), Vector2(15, 12), Color("#593747") * tint)
+        draw_ellipse(Vector2(0, -1), Vector2(12, 10), Color("#a95a69") * tint)
+        draw_ellipse(Vector2(-3, -5), Vector2(7, 4), Color("#e99a9d") * tint)
+        draw_rect(Rect2(-9, -3, 5, 5), Color("#fff1d2"))
+        draw_rect(Rect2(4, -3, 5, 5), Color("#fff1d2"))
+        draw_rect(Rect2(-7, -2, 2, 3), Color("#292638"))
+        draw_rect(Rect2(6, -2, 2, 3), Color("#292638"))
+        draw_arc(Vector2(0, 3), 5.0, 0.2, PI - 0.2, 10, Color("#542d42"), 1.5)
+        draw_circle(Vector2(-5, -7), 2.0, Color(1, 1, 1, 0.7))
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
     # Health bar gets a dark frame, bright fill and a glint.
     draw_rect(Rect2(-17, -25, 34, 6), Color("#202a36"))
