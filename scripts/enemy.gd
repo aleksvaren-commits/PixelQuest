@@ -134,6 +134,9 @@ func _has_ground_ahead(move_direction: float) -> bool:
     return not hit.is_empty()
 
 func _update_slime(player: Node2D, delta: float) -> void:
+    if not is_on_floor():
+        velocity.x = move_toward(velocity.x, direction * 175.0, 100.0 * delta)
+        return
     if is_instance_valid(player):
         var offset := player.global_position - global_position
         if absf(offset.x) < 185.0 and absf(offset.y) < 105.0:
@@ -142,10 +145,6 @@ func _update_slime(player: Node2D, delta: float) -> void:
                 velocity.x = direction * 175.0
                 velocity.y = -455.0
                 leap_cooldown = 1.65
-                return
-            if not is_on_floor():
-                # Keep the leap moving through its arc instead of snapping back to patrol speed.
-                velocity.x = move_toward(velocity.x, direction * 175.0, 100.0 * delta)
                 return
     _update_patrol()
 
